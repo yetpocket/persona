@@ -10,6 +10,7 @@ vi.hoisted(() => {
 });
 vi.mock("../lib/starred", () => ({ startStarred: vi.fn() }));
 import { getState, reset } from "../lib/store";
+import { setPageShown } from "../lib/sidebar-pages";
 import { setStarredEnabled, setStarredSummary, starredEnabled } from "../lib/starred-summary";
 import { initI18n } from "../i18n";
 import { Sidebar } from "./Sidebar";
@@ -56,6 +57,8 @@ describe("the sidebar's Starred page switch", () => {
   });
 
   it("shows the Starred page with its count once the switch is on, and drops it again when off", async () => {
+    // this fork keeps only Overview, Sessions and Terminal and Settings by default; Starred waits under More
+    setPageShown("starred", true);
     await draw();
     act(() => setStarredEnabled(true));
     await flush();

@@ -136,9 +136,12 @@
   --assistant-dock-open-max: min(calc(var(--kb-h) * 0.5), 65%);
   --assistant-dock-verify-preview-max: min(68vh, 620px);
   --task-count-meter-height: 0.25rem;
-  --page: #f7f7f9;
-  --canvas: #f1f1f4;
-  --surface: #ffffff;
+  /* This fork's gray neutrals, not upstream's near-white: the page is the soft gray the eye rests on and the cards a
+     step lighter than it. Only those three change; every other token, ink, lines and the tints, is upstream's, so the
+     contrast rules that hold them (theme-contrast.test.ts, look.test.ts, select-chevron.test.tsx) hold here too. */
+  --page: #eef0f2;
+  --canvas: #f1f2f3;
+  --surface: #fbfbfc;
   --inset: #f5f5f7;
   --hover: #eaeaee;
   --hover-2: #e2e2e7;
@@ -152,7 +155,7 @@
      cannot read var(), so the color is written out here; ui/select-chevron.test.tsx keeps it equal to --ink-3. */
   --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235a5a63' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
   --stripe: #49494913;
-  --stripe-bg: #f5f5f5;
+  --stripe-bg: #f5f7f8;
   --accent: #0285ff;
   --accent-ink: #0160c2;
   /* Semantic status tints stay pale; approvals and Needs you use explicit neutral surfaces.
@@ -612,6 +615,7 @@ body {
   --tooltip-border: #343b58;
   --glass-floor: .5;
 }
+
 ::highlight(persona-comment) { background-color: color-mix(in srgb, var(--accent) 20%, transparent); }
 ::highlight(persona-comment-flash) { background-color: color-mix(in srgb, var(--accent) 36%, transparent); }
 /* The chat's trace (aligned with cindy's defaults, #1963): tool rows and their chevrons, the work group's rail, thought
@@ -1094,8 +1098,8 @@ select:not([multiple], [size], .appearance-none) {
 }
 /* Glass is the active tone made translucent: the same hue in every tone, light or dark, never a fixed tint of its own. */
 :root[data-surface-style="liquid-glass"]:not(.dark) {
-  --canvas: color-mix(in srgb, var(--tone-canvas, #f1f1f4) calc(max(var(--glass-floor, 0), 1 - var(--glass-t) * 0.62) * 100%), transparent);
-  --page: color-mix(in srgb, var(--tone-page, #f7f7f9) calc(100% - var(--glass-t) * 6%), transparent);
+  --canvas: color-mix(in srgb, var(--tone-canvas, #f1f2f3) calc(max(var(--glass-floor, 0), 1 - var(--glass-t) * 0.62) * 100%), transparent);
+  --page: color-mix(in srgb, var(--tone-page, #eef0f2) calc(100% - var(--glass-t) * 6%), transparent);
 }
 :root.dark[data-surface-style="liquid-glass"] {
   --canvas: color-mix(in srgb, var(--tone-canvas, #0b0b0c) calc(max(var(--glass-floor, 0), 1 - var(--glass-t) * 0.62) * 100%), transparent);
@@ -1233,9 +1237,9 @@ select:not([multiple], [size], .appearance-none) {
 @media (prefers-reduced-transparency: reduce) {
   :root[data-surface-style="liquid-glass"]:not(.dark),
   :root[data-surface-style="liquid-glass"]:not(.dark)[data-desktop-glass="1"] {
-    background: var(--tone-canvas, #f1f1f4);
-    --canvas: var(--tone-canvas, #f1f1f4);
-    --page: var(--tone-page, #f7f7f9);
+    background: var(--tone-canvas, #f1f2f3);
+    --canvas: var(--tone-canvas, #f1f2f3);
+    --page: var(--tone-page, #eef0f2);
     --glass-main-border: var(--line);
     --glass-main-shadow: none;
     --glass-sidebar-shadow: none;

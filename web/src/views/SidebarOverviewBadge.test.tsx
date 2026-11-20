@@ -56,6 +56,8 @@ beforeEach(async () => {
   managerChoice = await import("../lib/manager-choice");
   sidebar = await import("./Sidebar");
   localStorage.clear();
+  // this fork keeps only Overview, Sessions and Terminal and Settings in the list: bring Inbox back
+  (await import("../lib/sidebar-pages")).setPageShown("inbox", true);
   inboxPaths = [];
   inboxItems = [inboxItem];
   vi.stubGlobal("fetch", vi.fn((input: RequestInfo | URL) => {

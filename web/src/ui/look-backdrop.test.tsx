@@ -682,7 +682,7 @@ describe("compiled CSS backdrop-filter suppression & macOS Frosted Glass rules (
     shell.dataset.macBay = "rail";
     const reduced = ["(prefers-reduced-transparency: reduce)"];
 
-    expect(resolvePropCascade(document.documentElement, "background", cssRules, reduced)).toBe("var(--tone-canvas,#f1f1f4)");
+    expect(resolvePropCascade(document.documentElement, "background", cssRules, reduced)).toBe("var(--tone-canvas,#f1f2f3)");
     expect(resolvePropCascade(document.body, "background", cssRules, reduced)).toBe("var(--page)");
     expect(resolvePropCascade(main, "filter", cssRules, reduced)).toBe("none");
 
@@ -697,7 +697,7 @@ describe("compiled CSS backdrop-filter suppression & macOS Frosted Glass rules (
     act(() => applyLook());
     expect(document.documentElement.dataset.desktopGlass).toBeUndefined();
 
-    expect(resolvePropCascade(document.documentElement, "background", cssRules, reduced)).toBe("var(--tone-canvas,#f1f1f4)");
+    expect(resolvePropCascade(document.documentElement, "background", cssRules, reduced)).toBe("var(--tone-canvas,#f1f2f3)");
     expect(resolvePropCascade(document.body, "background", cssRules, reduced)).toBe("var(--page)");
     expect(resolvePropCascade(main, "filter", cssRules, reduced)).toBe("none");
     for (const container of [shell, main, aside]) {

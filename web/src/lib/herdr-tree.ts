@@ -5,12 +5,12 @@
 // space; sessions outside any space go to the machine's "Other". Shell panes never reach the hub, so they are not here.
 // A space the host nests under another (Orca's child worktrees, `parent_space_id`) is listed inside its parent, as
 // Orca's sidebar does with "N children"; when the parent has no live agent the child stays at the top (#2073).
-import { splitAgentSessions } from "./agent-groups";
-import { backgroundWaiting, activityOf, stateOf, tabLabel } from "./format";
+import { awaitsReply, isQuiet, justFinished, splitAgentSessions } from "./agent-groups";
+import { activityOf, backgroundWaiting, stateOf, tabLabel } from "./format";
 import { isSpacePinned, type AgentPins } from "./pins";
 import type { Route, SessionView } from "./router";
 import type { AgentState, Machine, Session } from "./types";
-import { byTime } from "./times";
+import { byTime, timeMs } from "./times";
 import { homeKey } from "./folded-rows";
 import type { StableRowOrder } from "./side-sessions";
 
@@ -108,7 +108,7 @@ export function tabGroups(sessions: readonly Session[]): TabGroup[] {
   });
 }
 
-type HomeBucket = "needs" | "working" | "waiting" | "unread";
+type HomeBucket = "needs" | "working" | "waiting" | "reply" | "unread";
 /** A pending card as the overview places it: on its session, or on the parent a child session folds under (#5120). */
 type CardOf = Parameters<typeof homeKey>[0];
 
@@ -119,6 +119,8 @@ const BUCKET_ORDER: Record<HomeBucket, (a: Session, b: Session) => number> = {
   working: (a, b) => byTime(a.state_since, b.state_since),
   waiting: (a, b) => byTime(a.state_since, b.state_since),
   needs: (a, b) => byTime(b.updated_at, a.updated_at),
+  // an agent that stopped and asked the owner something (awaits_reply): the latest to ask first, as needs-you's cards
+  reply: (a, b) => byTime(b.updated_at, a.updated_at),
   unread: (a, b) => byTime(b.updated_at, a.updated_at),
 };
 
@@ -134,13 +136,19 @@ export function homeTaskGroups(sessions: readonly Session[], interactions: reado
   // a child session's card is its parent's (#5120): the parent waits in Needs you's cards, not in a row of its own too
   const asked = new Set(interactions.map(homeKey));
   const carded = (s: Session) => stateOf(s) === "needs_you" && asked.has(`${s.machine_id}/${s.session_id}`);
-  const out: Record<HomeBucket, TabGroup[]> = { needs: [], working: [], waiting: [], unread: [] };
+  const out: Record<HomeBucket, TabGroup[]> = { needs: [], working: [], waiting: [], reply: [], unread: [] };
   for (const g of tabGroups(sessions.filter((s) => !s.assistant && activityOf(s) !== "offline"))) {
     const eligible = g.sessions.filter((s) => !carded(s));
     const state = summaryState(eligible);
     const inState = eligible.filter((s) => activityOf(s) === state);
     const busy = state === "working" ? inState.filter((s) => !backgroundWaiting(s)) : inState;
-    const bucket: HomeBucket | undefined = state === "needs_you" ? "needs" : state === "working" ? (busy.length ? "working" : "waiting") : state === "unread" ? state : undefined;
+    // An idle agent that stopped to ask the owner something (awaitsReply) is its own bucket, apart from Unread: it is
+    // waiting for an answer. One whose turn the hub found finished before anybody looked (justFinished, #9751) is not
+    // asking anything: it belongs with the unread ones, as an agent that ended and has not been seen.
+    const asking = (s: Session) => awaitsReply(s);
+    const finishedUnseen = (s: Session) => justFinished(s);
+    const bucket: HomeBucket | undefined = state === "needs_you" ? "needs" : state === "working" ? (busy.length ? "working" : "waiting")
+      : state === "unread" ? state : inState.some(asking) ? "reply" : inState.some(finishedUnseen) ? "unread" : undefined;
     if (!bucket) continue;
     // stable: among panes with the same time, the first in pane order
     const lead = (busy.length ? busy : inState).sort(BUCKET_ORDER[bucket])[0]!;
@@ -158,8 +166,34 @@ export function homeOverview(sessions: readonly Session[], interactions: readonl
   const groups = homeTaskGroups(sessions, interactions);
   const unread = sessions.filter((s) => !s.assistant && activityOf(s) === "unread");
   const markAllAt: "section" | "summary" | undefined = !unread.length ? undefined : groups.unread.length ? "section" : "summary";
-  const quiet = !interactions.length && !groups.needs.length && !groups.working.length && !groups.waiting.length && !groups.unread.length;
+  const quiet = !interactions.length && !groups.needs.length && !groups.working.length && !groups.waiting.length && !groups.reply.length && !groups.unread.length;
   return { groups, unread, markAllAt, quiet };
+}
+
+/** How long the "Recently viewed" section keeps a row after it was last looked at (ms). */
+export const RECENTLY_VIEWED_WINDOW = 60 * 60_000;
+
+/** The quiet sessions the user looked at within the last hour: an agent that finished and was seen (idle, no
+ *  card waiting, not awaiting a reply, not just finished, nothing running) goes from Unread to Seen and disappears
+ *  from every other section — this keeps its place in view for a while, newest first by when it was looked at, so a
+ *  row the user opened once and meant to come back to has not silently gone. Each is drawn on its own (a tab is not
+ *  one row here: the section is about the conversations the user opened, not the work still under way).
+ *
+ *  A stopped agent (offline) is kept here too, while it was looked at within the hour: it is in no other section
+ *  either (homeTaskGroups leaves offline ones out), so opening one used to leave nothing behind on Overview — the
+ *  owner clicked a row and saw it nowhere. Archived agents stay out: the Archived list is where those are. */
+export function recentlyViewed(sessions: readonly Session[], now: number): Session[] {
+  const start = now - RECENTLY_VIEWED_WINDOW;
+  return sessions
+    .filter((s) => !s.assistant && !s.archived && lookedAtQuietly(s) && timeMs(s.seen_at) >= start)
+    .sort((a, b) => timeMs(b.seen_at) - timeMs(a.seen_at) || a.machine_id.localeCompare(b.machine_id) || a.session_id.localeCompare(b.session_id));
+}
+
+/** Quiet (isQuiet) or stopped: what "Recently viewed" keeps, the two states an agent can be in without a section of
+ *  its own. Offline has nothing left to wait on, so it is quiet by definition. */
+function lookedAtQuietly(s: Session): boolean {
+  const st = activityOf(s);
+  return st === "offline" || (st === "idle" && isQuiet(s));
 }
 
 /** The sidebar keys a multi-agent tab's rows register under (the gliding highlight and keeping the open row in view):

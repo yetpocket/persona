@@ -8,22 +8,30 @@
 // removes gives its pages back to where they would be without it; nothing is ever lost.
 //
 // Single source of truth for visibility across the desktop sidebar, collapsed rail, phone drawer, and Settings ›
-// General › Sidebar pages: everyday built-in pages (`TOP_PAGES`) stay in the list by default; extension pages whose
-// manifest names an active group stay in that group while fewer than EXTENSION_CAP extension pages are in the list;
-// every other page (other built-in pages, Settings, feature-module pages, and ungrouped extension pages) waits under
-// More until switched on or moved into a group. Settings remains reachable from More, the assistant menu, ⌘K, and the
+// General › Sidebar pages: this fork's `KEPT_BY_DEFAULT` and upstream's per-page mark (`top`, Tasks / Personal To-dos
+// in To-dos' place) stay in the list by default; extension pages whose manifest names an active group stay in that
+// group while fewer than EXTENSION_CAP extension pages are in the list; every other page (other built-in pages,
+// Settings, feature-module pages, and ungrouped extension pages) waits under More until switched on or moved into a
+// group. Settings remains reachable from More, the assistant menu, ⌘K, and the
 // mobile tab bar. More appears only while it holds pages.
 import { useSyncExternalStore } from "react";
 
 const KEY = "sidebar.pages";
 
-/** Everyday built-in pages that stay in the sidebar list by default (unless moved to a group or put under More). A page
- *  can also be one by itself (`top`): Tasks and Personal To-dos while they stand in To-dos' place (lib/todos-split.ts,
- *  #24893). */
+/** Upstream's everyday built-in pages. This fork lists `KEPT_BY_DEFAULT` instead; `TOP_PAGES` stays exported because
+ *  other modules and tests name it, and Settings › Sidebar pages still offers those pages. */
 export const TOP_PAGES: ReadonlySet<string> = new Set(["home", "inbox", "todos"]);
 
 /** How many extension pages the list takes before the next ones wait under More (the user's own choices aside). */
 export const EXTENSION_CAP = 3;
+
+
+/** The pages this fork keeps in the list by default: Overview, Sessions and Terminal, Settings. Every other built-in
+ *  page (Inbox, Machines, To-dos, Routines, the knowledge base, Messages, the workflow board, Health) waits under More
+ *  until the user brings it back in Settings › General › Sidebar pages. It replaces upstream's `TOP_PAGES` as the
+ *  default below; the user's own shown / hidden choices still win, and so does upstream's per-page mark (`top`: Tasks
+ *  and Personal To-dos while they stand in To-dos' place, lib/todos-split.ts #24893). */
+export const KEPT_BY_DEFAULT: ReadonlySet<string> = new Set(["home", "terminal", "settings"]);
 
 /** A group in the user's order: its id ("" Pages, "u:<id>" the user's own, else an extension's) and the title the user
  *  gave it (none: its own). */
@@ -83,8 +91,9 @@ export function ordered(keys: readonly string[], order: readonly string[]): stri
 export type SidebarPageLike = string | { k: string; group?: { id: string; title: string }; top?: boolean };
 
 /** Whether each page is in the sidebar list rather than waiting under More: explicit hidden/shown choices win, then a
- *  page assigned to a valid group stays in the list, then `TOP_PAGES`, then extension pages whose manifest names an
- *  active group while fewer than `EXTENSION_CAP` extension pages are in the list (counted in the order shown). */
+ *  page assigned to a valid group stays in the list, then a page marked `top` (upstream's Tasks / Personal To-dos in
+ *  To-dos' place), then `KEPT_BY_DEFAULT` (this fork's narrower default set), then extension pages whose manifest names
+ *  an active group while fewer than `EXTENSION_CAP` extension pages are in the list (counted in the order shown). */
 export function inList(pages: readonly SidebarPageLike[], prefs: SidebarPrefs): Set<string> {
   const items: { k: string; group?: { id: string; title: string }; top?: boolean }[] = pages.map((p) => (typeof p === "string" ? { k: p } : p));
   const ids = new Set(pageGroups(items, prefs).map((g) => g.id));
@@ -99,9 +108,10 @@ export function inList(pages: readonly SidebarPageLike[], prefs: SidebarPrefs): 
   for (const p of items) {
     const { k } = p;
     if (hidden.has(k)) continue;
-    if (shown.has(k) || placed(k) || TOP_PAGES.has(k) || p.top) {
+    if (shown.has(k) || placed(k) || KEPT_BY_DEFAULT.has(k) || p.top) {
       out.add(k);
     } else if (isExtensionPage(k) && p.group && ids.has(p.group.id) && extensions < EXTENSION_CAP) {
+
       out.add(k);
       extensions++;
     }
@@ -340,7 +350,9 @@ export function clearPageGroup(k: string) {
   save({ ...p, assign });
 }
 
-/** Moves page `k` into group `id` ("" Pages) and clears any explicit hide so the moved page appears there. */
+/** Moves page `k` into group `id` ("" Pages) and clears any explicit hide so the moved page appears there. `inList`
+ *  keeps a page assigned to a valid group in the list, so a built-in page this fork keeps under More (KEPT_BY_DEFAULT)
+ *  does not vanish into a group the sidebar never draws. */
 export function setPageGroup(k: string, id: string) {
   const p = getSidebarPrefs();
   save({ ...p, hidden: p.hidden.filter((x) => x !== k), assign: { ...p.assign, [k]: id } });

@@ -87,7 +87,8 @@ const head = () => host.querySelector<HTMLElement>("[data-sidebar-root] [data-as
 /** Settings is a row of the sidebar head's assistant menu (with Scheduled tasks, Knowledge and Machines): neither the
  *  head nor that row carries a Labs dot, badge or spoken count. The menu's chunk loads on the first open. */
 const expectNoSettingsIndicator = async () => {
-  expect(host.querySelector('[data-sidebar-root] a[href="/settings"]')).toBeNull();
+  // Settings is in this fork's kept set, so its row is in the list; the Labs dot is what must not be on the primary list
+  expect(host.querySelector('[data-sidebar-root] a[href="/settings"]')).not.toBeNull();
   expect(head().querySelector(".rounded-full.bg-accent")).toBeNull();
   await act(async () => head().click());
   await act(() => vi.dynamicImportSettled());

@@ -79,7 +79,9 @@ describe("the health module", () => {
     await sidebar();
     const pages = links();
     expect(pages).toContain(t("sidebar.nav_health"));
-    expect(moreLinks()[0]).toBe(t("sidebar.nav_health"));
+    // this fork keeps only Overview, Sessions and Terminal and Settings in the list by default: every other page
+    // waits under More, Health among them (upstream has it first, after Inbox)
+    expect(moreLinks()).toContain(t("sidebar.nav_health"));
     // the sidebar drew it without its code or its strings
     expect(chunk).not.toHaveBeenCalled();
     expect(catalog).not.toHaveBeenCalled();

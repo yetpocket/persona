@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // The sidebar's pages as arranged in Settings › General › Sidebar pages: the order, the list and More, the defaults for new pages.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { arrangePages, clearPageGroup, EXTENSION_CAP, getSidebarPrefs, inList, movePage, ordered, parsePrefs, resetSidebarPrefs, setPageGroup, setPageOrder, setPageShown, showTurnedOnPage, TOP_PAGES, type SidebarPrefs } from "./sidebar-pages";
+import { arrangePages, clearPageGroup, EXTENSION_CAP, getSidebarPrefs, inList, KEPT_BY_DEFAULT, movePage, ordered, parsePrefs, resetSidebarPrefs, setPageGroup, setPageOrder, setPageShown, showTurnedOnPage, type SidebarPrefs } from "./sidebar-pages";
 
 const NONE: SidebarPrefs = { order: [], shown: [], hidden: [] };
 const pages = (...ks: string[]) => ks.map((k) => ({ k }));
@@ -41,27 +41,28 @@ describe("inList", () => {
       { k: "p:-pages/pg_3f9a1c0d5e7b2a41" },
       { k: "settings" },
     ];
-    // nothing chosen by anyone: ungrouped Dashboards pages and Settings wait under More
-    expect(arrangePages(all, NONE).more.map((p) => p.k)).toEqual(["p:-pages/index", "p:-pages/pg_3f9a1c0d5e7b2a41", "settings"]);
+    // nothing chosen by anyone: Inbox (not in this fork's kept set) and the ungrouped Dashboards pages wait under More
+    expect(arrangePages(all, NONE).more.map((p) => p.k)).toEqual(["inbox", "p:-pages/index", "p:-pages/pg_3f9a1c0d5e7b2a41"]);
     // the navigation record's shown, as the hub writes it on the first Keep and on a pin: those stay in the list, and the
     // cap counts them first, so the extensions' later grouped pages wait under More instead
     const kept = { ...NONE, shown: ["p:-pages/index", "p:-pages/pg_3f9a1c0d5e7b2a41"] };
     const { shown, more } = arrangePages(all, kept);
-    expect(keys(shown)).toEqual(["home", "inbox", ext[0], "p:-pages/index", "p:-pages/pg_3f9a1c0d5e7b2a41"]);
-    expect(keys(more)).toEqual([ext[1], ext[2], "settings"]);
+    expect(keys(shown)).toEqual(["home", ext[0], "p:-pages/index", "p:-pages/pg_3f9a1c0d5e7b2a41", "settings"]);
+    expect(keys(more)).toEqual(["inbox", ext[1], ext[2]]);
     // only the index kept: it and two of the three grouped extension pages
-    expect(keys(arrangePages(all.filter((p) => !p.k.includes("pg_")), { ...NONE, shown: ["p:-pages/index"] }).shown)).toEqual(["home", "inbox", ext[0], ext[1], "p:-pages/index"]);
+    expect(keys(arrangePages(all.filter((p) => !p.k.includes("pg_")), { ...NONE, shown: ["p:-pages/index"] }).shown)).toEqual(["home", ext[0], ext[1], "p:-pages/index", "settings"]);
   });
-  it("lists TOP_PAGES and grouped extension pages up to EXTENSION_CAP; secondary built-ins, Settings, and ungrouped extensions wait under 更多", () => {
-    expect([...TOP_PAGES]).toEqual(["home", "inbox", "todos"]);
+  it("lists KEPT_BY_DEFAULT and grouped extension pages up to EXTENSION_CAP; the other built-ins, Settings, and ungrouped extensions wait under 更多", () => {
+    // this fork keeps Overview, Sessions and Terminal and Settings; Inbox, To-dos and the rest wait under More
+    expect([...KEPT_BY_DEFAULT]).toEqual(["home", "terminal", "settings"]);
     const grouped = Array.from({ length: EXTENSION_CAP + 2 }, (_, i) => ({ k: `p:e${i}/page`, group: WORK }));
-    const listed = inList([{ k: "home" }, { k: "inbox" }, { k: "todos" }, { k: "routines" }, { k: "kb" }, { k: "machines" }, { k: "p:plain/page" }, ...grouped, { k: "settings" }], NONE);
-    expect(listed.has("home") && listed.has("inbox") && listed.has("todos")).toBe(true);
-    // a page that is one by itself: Tasks and Personal To-dos in To-dos' place (#24893); without the mark they wait
+    const listed = inList([{ k: "home" }, { k: "terminal" }, { k: "inbox" }, { k: "todos" }, { k: "routines" }, { k: "kb" }, { k: "machines" }, { k: "p:plain/page" }, ...grouped, { k: "settings" }], NONE);
+    expect(listed.has("home") && listed.has("terminal") && listed.has("settings")).toBe(true);
+    for (const k of ["inbox", "todos", "routines", "kb", "machines", "p:plain/page"]) expect(listed.has(k), k).toBe(false);
+    // upstream's per-page mark still wins over this fork's narrower set: Tasks and Personal To-dos in To-dos' place (#24893)
     const split = inList([{ k: "home" }, { k: "inbox" }, { k: "tasks", top: true }, { k: "personal-todos", top: true }, { k: "routines" }], NONE);
-    expect([...split]).toEqual(["home", "inbox", "tasks", "personal-todos"]);
+    expect([...split]).toEqual(["home", "tasks", "personal-todos"]);
     expect([...inList([{ k: "tasks" }, { k: "personal-todos" }], NONE)]).toEqual([]);
-    for (const k of ["routines", "kb", "machines", "p:plain/page", "settings"]) expect(listed.has(k), k).toBe(false);
     expect(grouped.map((p) => p.k).filter((k) => listed.has(k))).toEqual(grouped.slice(0, EXTENSION_CAP).map((p) => p.k));
   });
   it("follows the user's choices over the defaults, and the cap counts the extension pages shown by choice", () => {
@@ -74,14 +75,13 @@ describe("inList", () => {
       { k: "settings" },
     ];
     const listed = inList(all, { order: [], shown: ["p:d/x"], hidden: ["home", "p:a/x"] });
-    // p:d is shown by choice (1), then p:b and p:c fill the cap of 3 by default
-    expect([...listed]).toEqual(["p:b/x", "p:c/x", "p:d/x"]);
+    // p:d is shown by choice (1), then p:b and p:c fill the cap of 3 by default; Settings is in this fork's kept set
+    expect([...listed]).toEqual(["p:b/x", "p:c/x", "p:d/x", "settings"]);
     expect(listed.has("home")).toBe(false);
     expect(listed.has("p:a/x")).toBe(false);
-    expect(listed.has("settings")).toBe(false);
   });
-  it("treats Settings like any other non-top page, respects valid group assignments, and lets hidden override them", () => {
-    expect(inList(["home", "settings"], NONE).has("settings")).toBe(false);
+  it("keeps Settings by default, respects valid group assignments, and lets hidden override them", () => {
+    expect(inList(["home", "settings"], NONE).has("settings")).toBe(true);
     expect(inList(["home", "settings"], { order: [], shown: ["settings"], hidden: [] }).has("settings")).toBe(true);
     expect(inList(["home", "settings"], { order: [], shown: [], hidden: [], assign: { settings: "" } }).has("settings")).toBe(true);
     expect(inList(["home", "settings"], { order: [], shown: [], hidden: ["settings"], assign: { settings: "" } }).has("settings")).toBe(false);
@@ -101,8 +101,8 @@ describe("arrangePages", () => {
 
   it("splits into the list and 更多, both in the user's order", () => {
     const { shown, more } = arrangePages(pages("home", "inbox", "health", "kb", "settings"), { order: ["kb", "home"], shown: ["kb"], hidden: ["inbox"] });
-    expect(keys(shown)).toEqual(["kb", "home"]);
-    expect(keys(more)).toEqual(["inbox", "health", "settings"]);
+    expect(keys(shown)).toEqual(["kb", "home", "settings"]);
+    expect(keys(more)).toEqual(["inbox", "health"]);
   });
 });
 

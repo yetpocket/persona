@@ -10,6 +10,7 @@ vi.hoisted(() => {
   globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} } as unknown as typeof ResizeObserver;
   window.matchMedia ??= ((query: string) => ({ matches: false, media: query, onchange: null, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent: () => false })) as typeof window.matchMedia;
 });
+import { setPageShown } from "../lib/sidebar-pages";
 import { getState, reset } from "../lib/store";
 import type { Todo } from "../lib/todos";
 import type { Session } from "../lib/types";
@@ -43,6 +44,8 @@ const todosLink = () => host.querySelector<HTMLAnchorElement>('a[href="/todos"]'
 
 beforeEach(() => {
   localStorage.clear();
+  // To-dos waits under More by default in this fork (KEPT_BY_DEFAULT): its row is drawn once it is in the list
+  setPageShown("todos", true);
   vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(new Response("{}", { headers: { "Content-Type": "application/json" } }))));
   host = document.createElement("div");
   document.body.append(host);

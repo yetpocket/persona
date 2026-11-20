@@ -33,6 +33,7 @@ import { FollowUps, Today, Yesterday } from "./overview/MorningStory";
 import { Computers, Knowledge, PersonaRunning, Tokens } from "./overview/MorningSystem";
 import { AttentionCard } from "./overview/attention/AttentionCard.lazy";
 import { OverviewDigest } from "./overview/digest/OverviewDigest";
+import { AgentSections } from "./overview/AgentSections";
 
 const OverviewNeedsYouDecisions = lazyPage(() => import("./OverviewNeedsYouDecisions").then((m) => m.default));
 
@@ -57,7 +58,7 @@ function useRoutines(): Task[] | null {
   return tasks;
 }
 
-export function Home({ onToggleSidebar }: { onToggleSidebar: () => void }) {
+export function Home({ onToggleSidebar, onNewAgent }: { onToggleSidebar: () => void; onNewAgent?: () => void }) {
   const now = new Date(useNow(60_000));
   const machines = useScopedMachines();
   const todos = useScopedTodos();
@@ -148,6 +149,11 @@ export function Home({ onToggleSidebar }: { onToggleSidebar: () => void }) {
             </div>
           </div>
           <OverviewDigest />
+          {/* this fork's agent sections, under the morning glance and its cards: what needs the owner, what is running,
+              what finished unseen, recently viewed, as the fork's Overview always had them (views/overview/AgentSections.tsx) */}
+          <div data-overview-agent-sections className="mt-10 flex flex-col gap-10">
+            <AgentSections onNewAgent={onNewAgent} />
+          </div>
           <Suspense fallback={null}>
             <AttentionCard />
           </Suspense>

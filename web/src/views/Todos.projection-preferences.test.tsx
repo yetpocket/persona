@@ -130,6 +130,8 @@ beforeEach(async () => {
   await initI18n("en");
   reset();
   localStorage.clear();
+  // this fork keeps only Overview, Sessions and Terminal and Settings in the list: bring To-dos back for its badge
+  (await import("../lib/sidebar-pages")).setPageShown("todos", true);
   history.replaceState(null, "", "/todos");
   api.mockReset();
   api.mockImplementation(async () => ({}));
