@@ -780,7 +780,7 @@ function Shell({ onSignIn }: { onSignIn: () => void }) {
       main = <NotFound onToggleSidebar={toggle} />;
       break;
     default:
-      main = <Home onToggleSidebar={toggle} />;
+      main = <Home onToggleSidebar={toggle} onNewAgent={openNewAgent} />;
   }
 
   return (

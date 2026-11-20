@@ -37,6 +37,7 @@ import { href } from "../lib/router";
 import { getState, refresh, reset, upsertSession } from "../lib/store";
 import type { Machine, Session } from "../lib/types";
 import { Sidebar } from "./Sidebar";
+import { setPageShown } from "../lib/sidebar-pages";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -60,6 +61,8 @@ const flush = async () => {
 
 beforeEach(() => {
   localStorage.clear();
+  // this fork keeps only Overview, Sessions and Terminal and Settings in the list: bring the daily pages back
+  for (const k of ["inbox", "todos"]) setPageShown(k, true);
   resetAgents();
   vi.stubGlobal("fetch", vi.fn((url: string) => Promise.resolve(new Response(JSON.stringify(answers[new URL(url, "http://x").pathname] ?? {}), { headers: { "Content-Type": "application/json" } }))));
   history.replaceState(null, "", "/");

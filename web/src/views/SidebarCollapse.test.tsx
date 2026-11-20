@@ -21,6 +21,7 @@ import { useShortcuts } from "../lib/use-shortcuts";
 import { initI18n, t } from "../i18n";
 import { NavGrid, Sidebar, SidebarRail, useNavPages } from "./Sidebar";
 import { checkedGrouping, groupingRadios, listMenuButton, sortRadios } from "./sidebar-grouping.testkit";
+import { setPageShown } from "../lib/sidebar-pages";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -59,6 +60,8 @@ const withAgent = async () => {
 
 beforeEach(() => {
   localStorage.clear();
+  // this fork keeps only Overview, Sessions and Terminal and Settings in the list: bring the daily pages back
+  for (const k of ["inbox", "todos"]) setPageShown(k, true);
   setSidebarCollapsed(false);
   vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(new Response("{}", { headers: { "Content-Type": "application/json" } }))));
   history.replaceState(null, "", "/");
@@ -91,8 +94,10 @@ describe("folding the whole sidebar", () => {
     await flush();
     const links = [...host.querySelectorAll("nav a")].map((a) => a.getAttribute("aria-label"));
     expect(links).toEqual(expect.arrayContaining(["总览", "收件箱", "待办"]));
-    // the pages used now and then wait under More, folded as in the open sidebar: no icons of their own
-    for (const name of ["定时任务", "知识库", "资源", "设置"]) expect(host.querySelector(`a[aria-label="${name}"]`)).toBeNull();
+    // the pages used now and then wait under More, folded as in the open sidebar: no icons of their own (Settings is
+    // in this fork's kept set, so it has one)
+    for (const name of ["定时任务", "知识库", "资源"]) expect(host.querySelector(`a[aria-label="${name}"]`)).toBeNull();
+    expect(host.querySelector('a[aria-label="设置"]')).not.toBeNull();
     // the main chat stands above the pages, in the open sidebar's order
     const main = host.querySelector<HTMLAnchorElement>('a[aria-label="主对话"]')!;
     expect(main.closest("nav")).toBeNull();
@@ -103,7 +108,8 @@ describe("folding the whole sidebar", () => {
     act(() => more.click());
     await flush();
     const rows = [...document.body.querySelectorAll<HTMLElement>('[role="menu"] [role="menuitem"]')].map((r) => r.textContent);
-    expect(rows).toEqual(expect.arrayContaining(["定时任务", "知识库", "资源", "设置"]));
+    // Settings is in this fork's kept set and has its own icon above, so More holds the others
+    expect(rows).toEqual(expect.arrayContaining(["定时任务", "知识库", "资源"]));
     await closeHeadMenu();
     const open = button("展开侧边栏")!;
     expect(open.getAttribute("aria-expanded")).toBe("false");
@@ -280,7 +286,8 @@ describe("folding a block of the sidebar", () => {
     await flush();
     await act(() => vi.dynamicImportSettled());
     const notice = host.querySelector('[data-testid="hub-notice"]')!;
-    expect(host.querySelector('a[href="/settings"]')).toBeNull();
+    // Settings is in this fork's kept set, so its row is in the list beside the notice
+    expect(host.querySelector('a[href="/settings"]')).not.toBeNull();
     // in the page list, outside its groups (folding More leaves it), not pinned to a Settings row
     expect(notice).not.toBeNull();
     expect(notice.closest("[data-page-list]")).toBe(host.querySelector("[data-page-list]"));

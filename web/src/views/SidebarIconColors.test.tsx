@@ -44,7 +44,8 @@ const PAGE_COLORS = { ...BUILTIN_PAGE_COLORS, health: "pink" } as const;
 // the pages of the sidebar's list (and a phone's grid); the others are rows of the head's assistant menu
 const ALL_PAGES = { 总览: "home", 收件箱: "inbox", 健康: "health", 待办: "todos" } as const;
 const BUILT_IN: Partial<typeof ALL_PAGES> = HEALTH ? ALL_PAGES : Object.fromEntries(Object.entries(ALL_PAGES).filter(([, key]) => key !== "health"));
-const MENU_PAGES = { 定时任务: "routines", 知识库: "kb", 资源: "machines", 设置: "settings" } as const;
+// this fork keeps Settings in the list; the pages under More are the others
+const MENU_PAGES = { 定时任务: "routines", 知识库: "kb", 资源: "machines" } as const;
 const EXTENSIONS = ["Garden", "Notes", "Odd"];
 const hues = () => [...host.querySelectorAll<HTMLElement>("[style]")].map((el) => el.style.color).filter((c) => c.includes("--hue-"));
 function DrawerPages({ active = "home" }: { active?: string }) {
@@ -57,6 +58,8 @@ beforeEach(() => {
   // More open, so the pages waiting under it (Health, the extensions' pages) are drawn, in the list and on the rail
   localStorage.setItem("fold:pages:more", "0");
   setSidebarCollapsed(false);
+  // every built-in page in the list: this fork keeps only Overview, Sessions and Terminal and Settings by default
+  for (const k of Object.values(BUILT_IN)) setPageShown(k, true);
   vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(new Response("{}", { headers: { "Content-Type": "application/json" } }))));
   history.replaceState(null, "", "/");
   host = document.createElement("div");

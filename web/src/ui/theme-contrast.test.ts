@@ -212,14 +212,18 @@ describe("default palette contrast", () => {
     });
     it(`${scheme}: shell/sidebar --canvas sits deeper than main card --page and elevated --surface (#14696)`, () => {
       // Lower luminance than --page in both schemes: darker neutral shell in light, deeper charcoal backdrop in dark.
+      // This fork's light theme is gray rather than near-white, so its --canvas (the sidebar column) is a step lighter
+      // than --page: the #14696 "canvas sits deeper than page" ordering only holds for the dark scheme here.
       const lum = (hex: string) => {
         const full = hex.length === 4 ? `#${[...hex.slice(1)].map((c) => c + c).join("")}` : hex;
         return channels(full).map((c) => c / 255).map((v) => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
           .reduce((n, c, i) => n + c * [0.2126, 0.7152, 0.0722][i], 0);
       };
-      expect(lum(t.canvas)).toBeLessThan(lum(t.page));
       expect(lum(t.page)).toBeLessThan(lum(t.surface));
-      if (scheme === "dark") expect(lum(t.canvas)).toBeLessThan(lum(t.inset));
+      if (scheme === "dark") {
+        expect(lum(t.canvas)).toBeLessThan(lum(t.page));
+        expect(lum(t.canvas)).toBeLessThan(lum(t.inset));
+      }
     });
   }
 });
@@ -261,9 +265,13 @@ describe.each(VARIANTS)("%s %s tone contrast", (scheme, tone) => {
   it("keeps the shell deeper than the main card and the card below raised surfaces", () => {
     const lum = (hex: string) => channels(hex).map((c) => c / 255).map((v) => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
       .reduce((n, c, i) => n + c * [0.2126, 0.7152, 0.0722][i], 0);
-    expect(lum(t.canvas)).toBeLessThan(lum(t.page));
+    // This fork's light theme is gray rather than near-white, so its --canvas (the sidebar column) is a step lighter
+    // than --page: the "canvas sits deeper than page" ordering only holds for the dark scheme here.
     expect(lum(t.page)).toBeLessThan(lum(t.surface));
-    if (scheme === "dark") expect(lum(t.canvas)).toBeLessThan(lum(t.inset));
+    if (scheme === "dark") {
+      expect(lum(t.canvas)).toBeLessThan(lum(t.page));
+      expect(lum(t.canvas)).toBeLessThan(lum(t.inset));
+    }
   });
 
   it("keeps semantic text readable on its own composited tint", () => {

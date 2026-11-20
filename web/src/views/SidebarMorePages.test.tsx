@@ -62,7 +62,7 @@ afterEach(() => {
 
 describe("更多 in the sidebar", () => {
   it("is not there while every page is in the list", async () => {
-    for (const k of ["routines", "kb", "machines", "settings"]) setPageShown(k, true);
+    for (const k of ["inbox", "todos", "routines", "kb", "machines", "settings"]) setPageShown(k, true);
     act(() => root.render(<Sidebar route={{ name: "home" }} onSearch={() => {}} onNewAgent={() => {}} />));
     await flush();
     expect(moreButton()).toBeUndefined();
@@ -87,7 +87,8 @@ describe("更多 in the sidebar", () => {
     expect(pageLinks()).not.toContain("待办");
     act(() => more.click());
     expect(more.getAttribute("aria-expanded")).toBe("true");
-    expect(moreRows()).toEqual(["收件箱", "待办", "定时任务", "知识库", "资源", "设置"]);
+    // Settings is in this fork's kept set, so it is not among them
+    expect(moreRows()).toEqual(["收件箱", "待办", "定时任务", "知识库", "资源"]);
     expect(localStorage.getItem("fold:pages:more")).toBe("0");
     // the head's assistant menu lists no pages, only its own Settings row
     const head = await headMenuRows();
@@ -141,7 +142,7 @@ describe("更多 in the sidebar", () => {
     expect(pageLinks()).not.toContain("收件箱");
     act(() => moreButton()!.click());
     await flush();
-    expect(moreRows()).toEqual(expect.arrayContaining(["收件箱", "知识库", "设置"]));
+    expect(moreRows()).toEqual(expect.arrayContaining(["收件箱", "知识库"]));
   });
 
   it("is a ⋯ on the rail that lists them", async () => {
@@ -177,18 +178,18 @@ describe("设置 › 通用 › 侧栏", () => {
   const rowText = (key: string) => host.querySelector<HTMLLIElement>(`li[data-page="${key}"]`)?.textContent ?? "";
   const topPageLinks = () => [...host.querySelectorAll<HTMLAnchorElement>("[data-page-list] a")].filter((a) => !a.closest("[data-page-group]")).map((a) => a.textContent?.trim() ?? "");
 
-  it("matches the sidebar defaults: TOP_PAGES on, tucked pages and 设置 off (not locked), and toggling stays 100% in sync", async () => {
+  it("matches this fork's sidebar defaults: Overview and Settings on, the daily pages tucked (not locked), and toggling stays 100% in sync", async () => {
     act(() => root.render(<><Sidebar route={{ name: "home" }} onSearch={() => {}} onNewAgent={() => {}} /><SidebarPagesGroup /></>));
     await flush();
-    // default top pages are on in Settings and drawn at the top of the sidebar
-    for (const [label, key] of [["总览", "home"], ["收件箱", "inbox"], ["待办", "todos"]] as const) {
+    // this fork keeps only Overview and Settings in the list by default; both are on and drawn at the top
+    for (const [label, key] of [["总览", "home"], ["设置", "settings"]] as const) {
       expect(sw(label).getAttribute("aria-checked"), label).toBe("true");
       expect(rowText(key), label).toContain("显示在侧边栏");
     }
-    expect(topPageLinks()).toEqual(["总览", "收件箱", "待办"]);
+    expect(topPageLinks()).toEqual(["总览", "设置"]);
 
-    // pages tucked under More by default appear switched off in Settings, including Settings itself (never locked)
-    for (const [label, key] of [["定时任务", "routines"], ["知识库", "kb"], ["资源", "machines"], ["设置", "settings"]] as const) {
+    // the daily pages wait under More by default and appear switched off in Settings (never locked)
+    for (const [label, key] of [["收件箱", "inbox"], ["待办", "todos"], ["定时任务", "routines"], ["知识库", "kb"], ["资源", "machines"]] as const) {
       expect(sw(label).getAttribute("aria-checked"), label).toBe("false");
       expect(sw(label).disabled, label).toBe(false);
       expect(rowText(key), label).toContain("位于「更多」中");
@@ -197,22 +198,19 @@ describe("设置 › 通用 › 侧栏", () => {
     // a built-in page's line says where it is, not its badge's explanation
     expect(rowText("inbox")).not.toContain("·");
 
-    // turning Knowledge and Settings on moves them directly into the sidebar top list
+    // turning Knowledge on moves it directly into the sidebar top list
     act(() => sw("知识库").click());
-    act(() => sw("设置").click());
     await flush();
     expect(sw("知识库").getAttribute("aria-checked")).toBe("true");
     expect(rowText("kb")).toContain("显示在侧边栏");
-    expect(sw("设置").getAttribute("aria-checked")).toBe("true");
-    expect(rowText("settings")).toContain("显示在侧边栏");
-    expect(topPageLinks()).toEqual(["总览", "收件箱", "待办", "知识库", "设置"]);
+    expect(topPageLinks()).toEqual(["总览", "知识库", "设置"]);
 
-    // turning Settings back off returns it to More, while Settings stays reachable in More and in the head assistant menu
+    // turning Settings off returns it to More, while Settings stays reachable in More and in the head assistant menu
     act(() => sw("设置").click());
     await flush();
     expect(sw("设置").getAttribute("aria-checked")).toBe("false");
     expect(rowText("settings")).toContain("位于「更多」中");
-    expect(topPageLinks()).toEqual(["总览", "收件箱", "待办", "知识库"]);
+    expect(topPageLinks()).toEqual(["总览", "知识库"]);
     act(() => moreButton()!.click());
     await flush();
     expect(moreRows()).toContain("设置");
@@ -300,12 +298,12 @@ describe("设置 › 通用 › 侧栏", () => {
   });
 
   it("preserves legacy saved assign:{settings:''} and moves a page with its arrows; 恢复默认 forgets every choice", async () => {
-    setPageGroup("settings", "");
+    // Settings is in this fork's kept set, so this legacy case moves a daily page to the top instead
+    setPageGroup("kb", "");
     act(() => root.render(<><Sidebar route={{ name: "home" }} onSearch={() => {}} onNewAgent={() => {}} /><SidebarPagesGroup /></>));
     await flush();
-    // legacy saved placement of Settings at top stays shown in both Sidebar and Settings
-    expect(sw("设置").getAttribute("aria-checked")).toBe("true");
-    expect(topPageLinks()).toContain("设置");
+    expect(sw("知识库").getAttribute("aria-checked")).toBe("true");
+    expect(topPageLinks()).toContain("知识库");
 
     const order = () => [...host.querySelectorAll("li[data-page]")].map((li) => li.getAttribute("data-page"));
     const first = order()[0]!;
@@ -318,8 +316,8 @@ describe("设置 › 通用 › 侧栏", () => {
     await flush();
     expect(order().slice(0, 2)).toEqual([first, second]);
     expect(getSidebarPrefs()).toEqual({ order: [], shown: [], hidden: [] });
-    expect(sw("设置").getAttribute("aria-checked")).toBe("false");
-    expect(topPageLinks()).not.toContain("设置");
+    expect(sw("知识库").getAttribute("aria-checked")).toBe("false");
+    expect(topPageLinks()).not.toContain("知识库");
   });
 
   it("has no hide-More control while keeping put-away pages in the normal list", async () => {

@@ -32,6 +32,7 @@ vi.mock("../lib/api", async (orig) => ({
 }));
 
 const { getState } = await import("../lib/store");
+const { setPageShown } = await import("../lib/sidebar-pages");
 const { TodosView } = await import("./Todos");
 const { useNavPages } = await import("./SidebarParts");
 const { initI18n, t } = await import("../i18n");
@@ -82,6 +83,9 @@ beforeEach(() => {
   api.mockReset();
   api.mockImplementation(async () => ({}));
   localStorage.clear();
+  // the To-dos page in the sidebar's list, where its badge is read from: this fork keeps only Overview, Sessions and
+  // Terminal and Settings there by default
+  setPageShown("todos", true);
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);

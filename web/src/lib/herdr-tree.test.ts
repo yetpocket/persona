@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildMachineTree, homeOverview, homeTaskGroups, launcherOf, mostUrgent, paneOrder, paneRoute, resolveTab, summaryState, tabGroups, tabOfSessionLink, tabPagePane, tabRowKeys } from "./herdr-tree";
+import { buildMachineTree, homeOverview, homeTaskGroups, launcherOf, mostUrgent, paneOrder, paneRoute, recentlyViewed, resolveTab, summaryState, tabGroups, tabOfSessionLink, tabPagePane, tabRowKeys } from "./herdr-tree";
 import { keyedRefs } from "./keyed-refs";
 import type { AgentState, Machine, Session } from "./types";
 
@@ -364,6 +364,44 @@ describe("panes of one tab", () => {
     expect(withSection.unread).toEqual([doneA, solo]);
     expect(withSection.markAllAt).toBe("section");
     expect(homeOverview([working], []).markAllAt).toBeUndefined();
+  });
+});
+
+describe("recentlyViewed", () => {
+  const now = Date.parse("2026-11-20T12:00:00Z");
+
+  it("lists the quiet, seen sessions looked at within the last hour, newest first", () => {
+    const fresh = pane({ st: "idle", seen_at: "2026-11-20T11:50:00Z", updated_at: "2026-11-20T11:00:00Z" });
+    const newer = pane({ st: "idle", seen_at: "2026-11-20T11:55:00Z", updated_at: "2026-11-20T11:00:00Z" });
+    const seenLongAgo = pane({ st: "idle", seen_at: "2026-11-20T10:00:00Z", updated_at: "2026-11-20T09:00:00Z" });
+    const neverSeen = pane({ st: "idle" });
+    expect(recentlyViewed([seenLongAgo, fresh, newer, neverSeen], now).map((s) => s.session_id)).toEqual([newer.session_id, fresh.session_id]);
+  });
+
+  it("leaves out what is not quiet: unread, needs you, working, awaiting a reply, just finished", () => {
+    const seen = pane({ st: "idle", seen_at: "2026-11-20T11:50:00Z", updated_at: "2026-11-20T11:00:00Z" });
+    const unread = pane({ st: "unread", seen_at: "2026-11-20T11:50:00Z" });
+    const needsYou = pane({ st: "needs_you", seen_at: "2026-11-20T11:50:00Z" });
+    const working = pane({ st: "working", seen_at: "2026-11-20T11:50:00Z" });
+    const awaits = pane({ st: "idle", seen_at: "2026-11-20T11:50:00Z", awaits_reply: true });
+    const justFinished = pane({ st: "idle", seen_at: "2026-11-20T11:59:00Z", work: { phase: "", just_finished: true } });
+    const assistant = pane({ st: "idle", seen_at: "2026-11-20T11:50:00Z", assistant: true });
+    expect(recentlyViewed([seen, unread, needsYou, working, awaits, justFinished, assistant], now).map((s) => s.session_id)).toEqual([seen.session_id]);
+  });
+
+  // A stopped agent has no other section (homeTaskGroups leaves offline ones out): without this, clicking one left
+  // nothing behind on Overview.
+  it("keeps a stopped agent looked at within the hour, and drops one looked at longer ago", () => {
+    const stopped = pane({ st: "offline", status: "offline", seen_at: "2026-11-20T11:50:00Z" });
+    const stoppedLongAgo = pane({ st: "offline", status: "offline", seen_at: "2026-11-20T10:30:00Z" });
+    const neverSeen = pane({ st: "offline", status: "offline" });
+    expect(recentlyViewed([stopped, stoppedLongAgo, neverSeen], now).map((s) => s.session_id)).toEqual([stopped.session_id]);
+  });
+
+  it("leaves out an archived agent, stopped or not: the Archived list is where it is", () => {
+    const archived = pane({ st: "offline", status: "offline", archived: true, seen_at: "2026-11-20T11:50:00Z" });
+    const archivedIdle = pane({ st: "idle", archived: true, seen_at: "2026-11-20T11:50:00Z" });
+    expect(recentlyViewed([archived, archivedIdle], now)).toEqual([]);
   });
 });
 

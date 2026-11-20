@@ -82,7 +82,9 @@ describe("first-class Messages and the optional lark module", () => {
     await flush();
     const pages = links();
     expect(pages).toContain(MESSAGES());
-    expect(moreLinks()[0]).toBe(MESSAGES());
+    // this fork keeps only Overview, Sessions and Terminal and Settings in the list by default: Messages waits under
+    // More (upstream has it first, after Inbox)
+    expect(moreLinks()).toContain(MESSAGES());
     expect(host.querySelector('a[href="/messages"]')).not.toBeNull();
     // Stays visible even when the hub publishes module flags without module.lark and without lark feature
     setState({ features: [MODULES_FEATURE, "starred_messages"], loaded: true });
