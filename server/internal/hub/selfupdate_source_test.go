@@ -19,6 +19,20 @@ import (
 	"github.com/nwverse/persona/server/internal/update"
 )
 
+func TestOfficialReleaseUpdateURLIsThisForksReleases(t *testing.T) {
+	// This fork publishes from yetpocket/persona; a hub installed from its Release must look there, not at upstream's
+	// releases, or it would take a different repository's binaries (docs/operations/hub-update.md "Update source").
+	if got, want := officialReleaseUpdateURL, "https://github.com/yetpocket/persona/releases/latest/download"; got != want {
+		t.Fatalf("officialReleaseUpdateURL = %q, want %q", got, want)
+	}
+	h := newTestHub(t)
+	h.version = "web-dev-fixture"
+	h.build = update.Make(h.version, update.Release, "202611171200", "")
+	if s := h.updateSource(); s.url != officialReleaseUpdateURL || s.from != updateFromBuild {
+		t.Fatalf("a web-dev build without a source falls back to %+v, want %s from the build", s, officialReleaseUpdateURL)
+	}
+}
+
 func TestWebDevelopmentBuildRespectsConfiguredUpdateSource(t *testing.T) {
 	for _, tc := range []struct {
 		name, configured, wantURL, wantFrom string
@@ -269,7 +283,7 @@ func TestUpdateProxyThatDoesNotReadFailsChecks(t *testing.T) {
 func TestNodePackagesFollowTheUpdateSource(t *testing.T) {
 	h := newTestHub(t)
 	h.build.UpdateURL = "https://dl.example.com/dl"
-	h.cfg.Update = UpdateConfig{URL: "https://github.com/nwverse/persona/releases/latest/download", Proxy: "http://proxy.example:3128"}
+	h.cfg.Update = UpdateConfig{URL: officialReleaseUpdateURL, Proxy: "http://proxy.example:3128"}
 	if c := h.devicesConfig(); c.NodePackagesURL != h.cfg.Update.URL || c.NodePackagesProxy != "http://proxy.example:3128" {
 		t.Fatalf("from the update source: %+v", c)
 	}

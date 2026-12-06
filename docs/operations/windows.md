@@ -49,13 +49,13 @@ Windows support extends the upstream desktop launchers from PR #5528 (Claude) an
 
 ## Install and start at logon
 
-Releases publish `persona-link-windows-amd64.exe.gz` and `persona-link-windows-arm64.exe.gz` on [GitHub](https://github.com/nwverse/persona/releases/latest), together with `personad-windows-<arch>.exe.gz` and `persona-node-windows-<arch>.exe.gz` for the resident node. They are single executables compressed with gzip, not ZIP archives. The POSIX `install.sh` is for Linux and macOS, not Windows; use PowerShell on Windows.
+Releases publish `persona-link-windows-amd64.exe.gz` and `persona-link-windows-arm64.exe.gz` on [GitHub](https://github.com/yetpocket/persona/releases/latest), together with `personad-windows-<arch>.exe.gz` and `persona-node-windows-<arch>.exe.gz` for the resident node. They are single executables compressed with gzip, not ZIP archives. The POSIX `install.sh` is for Linux and macOS, not Windows; use PowerShell on Windows.
 
 The following downloads the matching architecture, verifies the archive against the release's `SHA256SUMS`, and expands it. For a computer that runs Agents, repeat the download and decompression with `personad-windows-$arch.exe.gz` (or `persona-node-windows-$arch.exe.gz` for the device's own program), then pass the resulting `personad.exe` to the install command below. `personad` is the full resident-node program, not a native Windows hub.
 
 ```powershell
 $arch = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { 'arm64' } else { 'amd64' }
-$base = 'https://github.com/nwverse/persona/releases/latest/download'
+$base = 'https://github.com/yetpocket/persona/releases/latest/download'
 $name = "persona-link-windows-$arch.exe"
 $dir = Join-Path $env:USERPROFILE '.persona\downloads'
 New-Item -ItemType Directory -Force $dir | Out-Null

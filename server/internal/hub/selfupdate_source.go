@@ -18,7 +18,9 @@ import (
 // says otherwise without a new build, and update.proxy sends these requests alone through a proxy: the rest of what
 // the hub talks to never goes through it.
 
-const officialReleaseUpdateURL = "https://github.com/nwverse/persona/releases/latest/download"
+// The releases this fork builds and publishes: its own GitHub Releases, not the upstream repository's. A hub from this
+// fork updates from here, so a fix published here reaches every hub this fork installed.
+const officialReleaseUpdateURL = "https://github.com/yetpocket/persona/releases/latest/download"
 
 // Where the update source came from (updateView.UpdateFrom).
 const (

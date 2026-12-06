@@ -171,8 +171,8 @@ func TestDevelopmentBuildForwardsReleaseURL(t *testing.T) {
 		name, version, embedded, configured, wantURL string
 		privateOnly                                  bool
 	}{
-		{name: "first Web development build", version: "v0.7.0", wantURL: "https://github.com/nwverse/persona/releases/latest/download"},
-		{name: "existing Web development build", version: "web-dev-fixture", wantURL: "https://github.com/nwverse/persona/releases/latest/download"},
+		{name: "first Web development build", version: "v0.7.0", wantURL: officialReleaseUpdateURL},
+		{name: "existing Web development build", version: "web-dev-fixture", wantURL: officialReleaseUpdateURL},
 		{name: "embedded source", version: "web-dev-fixture", embedded: "https://mirror.example.com/dl", wantURL: "https://mirror.example.com/dl"},
 		{name: "configured source", version: "web-dev-fixture", embedded: "https://mirror.example.com/dl", configured: "file:///opt/persona-mirror", wantURL: "file:///opt/persona-mirror"},
 		{name: "invalid source", version: "web-dev-fixture", configured: "https://mirror.example.com/dl/latest.json"},
