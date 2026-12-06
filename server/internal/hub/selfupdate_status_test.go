@@ -26,7 +26,7 @@ const (
 func TestHubUpgradeStatusInHTTPAndBroadcast(t *testing.T) {
 	h := newTestHub(t)
 	h.upd = newUpdater(h)
-	h.build = update.Make("v1.0.0", update.Release, "202611260200", "https://github.com/nwverse/persona/releases/latest/download")
+	h.build = update.Make("v1.0.0", update.Release, "202611260200", officialReleaseUpdateURL)
 	h.version = h.build.Version
 	h.upd.state = "available"
 	app := wsApp(t, h)

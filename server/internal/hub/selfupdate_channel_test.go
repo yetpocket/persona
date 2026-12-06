@@ -18,8 +18,8 @@ func TestWebDevelopmentBuildChecksReleaseAndBeta(t *testing.T) {
 	for _, tc := range []struct {
 		source, url, version string
 	}{
-		{update.ChannelStable, "https://github.com/nwverse/persona/releases/latest/download", "0.7.0"},
-		{update.ChannelBeta, "https://github.com/nwverse/persona/releases/download/beta-channel", "0.8.0-beta.1"},
+		{update.ChannelStable, officialReleaseUpdateURL, "0.7.0"},
+		{update.ChannelBeta, "https://github.com/yetpocket/persona/releases/download/beta-channel", "0.8.0-beta.1"},
 	} {
 		t.Run(tc.source, func(t *testing.T) {
 			h := newTestHub(t)
@@ -64,7 +64,7 @@ func TestWebDevelopmentBuildChecksReleaseAndBeta(t *testing.T) {
 
 func TestBetaSettingsPersistAndInvalidateTheOtherChannel(t *testing.T) {
 	h := newTestHub(t)
-	h.build = update.Make("v1", update.Release, "202611171200", "https://github.com/nwverse/persona/releases/latest/download")
+	h.build = update.Make("v1", update.Release, "202611171200", officialReleaseUpdateURL)
 	h.store = &settingsStore{vals: map[string][]byte{}}
 	h.upd.release = &update.Published{Manifest: &update.Manifest{Version: "0.7.0", Build: 1}}
 	srv := httptest.NewServer(h.routes())
@@ -104,11 +104,11 @@ func TestBetaSettingsPersistAndInvalidateTheOtherChannel(t *testing.T) {
 
 func TestBetaInstallSourcePinsTheSelectedImmutableTag(t *testing.T) {
 	h := newTestHub(t)
-	h.build = update.Make("v1", update.Release, "202611171200", "https://github.com/nwverse/persona/releases/latest/download")
+	h.build = update.Make("v1", update.Release, "202611171200", officialReleaseUpdateURL)
 	h.upd.settings.Source = update.ChannelBeta
 	m := &update.Manifest{Version: "0.7.0-beta.1", Channel: update.ChannelBeta}
 	source, err := h.upd.installSource(m)
-	if err != nil || source.url != "https://github.com/nwverse/persona/releases/download/v0.7.0-beta.1" {
+	if err != nil || source.url != "https://github.com/yetpocket/persona/releases/download/v0.7.0-beta.1" {
 		t.Fatalf("beta install source %q, %v", source.url, err)
 	}
 	if _, err := h.upd.installSource(&update.Manifest{Version: "0.7.0"}); err == nil {
@@ -132,7 +132,7 @@ func TestBetaSettingsRejectCustomSourcesAndBusySwitches(t *testing.T) {
 		}
 	}
 	h := newTestHub(t)
-	h.build = update.Make("v1", update.Release, "202611171200", "https://github.com/nwverse/persona/releases/latest/download")
+	h.build = update.Make("v1", update.Release, "202611171200", officialReleaseUpdateURL)
 	h.upd.settings.Source, h.upd.running = update.ChannelBeta, true
 	srv := httptest.NewServer(h.routes())
 	defer srv.Close()
