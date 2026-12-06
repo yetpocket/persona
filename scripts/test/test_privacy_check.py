@@ -1901,6 +1901,23 @@ class GitBatchTests(unittest.TestCase):
                 pc.main()
 
 
+class ReleasePathsTests(unittest.TestCase):
+    """The repository's own declared Release base is public; a config naming it is not a private value."""
+
+    def test_the_declared_release_base_is_read_from_the_hub_source(self):
+        pattern = pc.release_paths()
+        self.assertIsNotNone(pattern)
+        # This checkout declares its own fork's base; the regex is built from that constant, not a hard-coded owner.
+        source = Path(pc.ROOT, "server/internal/hub/selfupdate_source.go").read_text()
+        declared = re.search(r'const officialReleaseUpdateURL = "(https://github\.com/[^"\s]+)"', source).group(1)
+        owner, repo = declared.split("//", 1)[1].split("/")[1:3]
+        text = "https://github.com/%s/%s/releases/latest/download" % (owner, repo)
+        self.assertEqual(pattern.sub("", text), "https:///releases/latest/download")
+        self.assertEqual(pattern.sub("", text.replace("/releases/", "/elsewhere/")), "https:///elsewhere/latest/download")
+        # A different owner/repo, or a longer owner name sharing the prefix, is not exempt.
+        self.assertIn("https://github.com/%s/%s-extra" % (owner, repo), pattern.sub("", "https://github.com/%s/%s-extra" % (owner, repo)))
+
+
 class URLTermTests(unittest.TestCase):
     def test_a_shared_host_keeps_the_path(self):
         self.assertEqual(pc.url_term("https://docs.google.com/document/d/abc123/edit?usp=sharing"),

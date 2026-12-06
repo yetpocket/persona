@@ -431,6 +431,25 @@ def module_paths():
     return re.compile("|".join(re.escape("/".join(p)) for p in out), re.I) if out else None
 
 
+def release_paths():
+    """The releases base this repository declares for itself (officialReleaseUpdateURL in the hub's update source).
+
+    Its Release is where `install.sh` and the published binaries update from, so a config that names it as
+    `publish.update_url` (a fork publishing its own Release) must not turn that public address into a private value.
+    Upstream's Go module path happens to be that prefix, so module_paths covers it; a fork keeps upstream's module path
+    and needs this. Only this one declared address is exempt; every other config value stays private."""
+    path = os.path.join(ROOT, "server", "internal", "hub", "selfupdate_source.go")
+    try:
+        with open(path) as source:
+            m = re.search(r'const officialReleaseUpdateURL = "(https://github\.com/[^"\s]+)"', source.read())
+    except OSError:
+        return None
+    if not m:
+        return None
+    host, owner, repo = m.group(1).split("//", 1)[1].split("/")[:3]
+    return re.compile(re.escape(host + "/" + owner + "/" + repo) + r"(?![A-Za-z0-9_.-])", re.I)
+
+
 # Not part of a longer dotted run of digits (a version, an OID): a digit, or a dot with a digit past it, on either side.
 # A dot alone is punctuation, the end of a sentence or an ellipsis, and does not hide the address (#3924).
 IPV4 = re.compile(r"(?<!\d)(?<!\d\.)(\d{1,3}(?:\.\d{1,3}){3})(?!\d|\.\d)")
@@ -968,6 +987,7 @@ def main():
         except (OSError, ValueError, subprocess.CalledProcessError, subprocess.TimeoutExpired):
             governance = {}
     modules = module_paths()
+    releases = release_paths()
     if staged:
         files = git("diff", "--cached", "--name-only", "--diff-filter=ACMRT", "-z").decode().split("\0")
     elif span:
@@ -1060,6 +1080,8 @@ def main():
                 bad.extend((f, n, kind) for n, kind in npm_lock_problems(lock_text))
         if modules:
             text = modules.sub("", text)
+        if releases:
+            text = releases.sub("", text)
         published_lines = governance if f in from_git or not os.path.islink(path) else {}
         public_attribution = (f in attribution and hashlib.sha256(data).hexdigest() == attribution[f])
         for n, line in enumerate(text.splitlines(), 1):

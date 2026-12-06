@@ -1058,6 +1058,7 @@ def main():
         sys.exit(__doc__)
     root = args[0]
     modules = pc.module_paths()
+    releases = pc.release_paths()
     cfg = persona_config.load()
     inherent = [v for v in (persona_config.get(cfg, "app.bundle_id", ""), persona_config.get(cfg, "app.team_id", "")) if v]
     words, _ = pc.terms()
@@ -1131,6 +1132,8 @@ def main():
                             t = t.replace(v, "")
                         if modules:
                             t = modules.sub("", t)
+                        if releases:
+                            t = releases.sub("", t)
                         kinds.update(text_kinds(t, private_words, whole_short, dependencies, original_text,
                                                 public_js=public_js, generic=generic))
 
