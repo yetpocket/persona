@@ -245,7 +245,7 @@ func proveGateReadOnlyCall(gate proto.CommandGate, gateIdx int, args []string, r
 			return false
 		}
 	}
-	c, deny, ok := parseGateCall(gate, args, nil, nil, req.cwd)
+	c, deny, ok := parseGateCall(gate, args, nil, nil, req.cwd, nil)
 	if !ok || deny != "" || c.fileBody || c.queryUnknown || c.dataInQuery {
 		return false
 	}

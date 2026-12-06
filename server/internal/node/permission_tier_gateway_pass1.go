@@ -1011,7 +1011,7 @@ func (g *permissionTierGateway) inspectGateCallPass1(
 	}
 
 	// Attempt to parse as an HTTP gated call (`METHOD PATH [BODY] [flags]`).
-	c, denyReason, ok := parseGateCall(gate, args, nil, nil, req.cwd)
+	c, denyReason, ok := parseGateCall(gate, args, nil, nil, req.cwd, nil)
 	if denyReason != "" {
 		buckets.ruleDenies = append(buckets.ruleDenies, gatewayFinding{
 			reasonCode:     reasonCodeRuleDenyConfig,
