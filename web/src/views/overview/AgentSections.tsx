@@ -647,9 +647,9 @@ export function AgentSections({ onNewAgent }: { onNewAgent?: () => void }) {
 
   return (
     <>
-      {/* Needs you: each visible request, failed send or unavailable computer once */}
-      {loaded && (
-        <Group title={stateName("needs_you")} count={needsCount} hint={new Set(interactions.map(homeKey)).size < interactions.length ? t("home.needs_you_hint") : undefined} empty={t("home.empty_needs_you")} grid="cards">
+      {/* Needs you: each visible request, failed send or unavailable computer once; hidden when empty */}
+      {loaded && (needsCount > 0 || held.length > 0) && (
+        <Group title={stateName("needs_you")} count={needsCount} hint={new Set(interactions.map(homeKey)).size < interactions.length ? t("home.needs_you_hint") : undefined} grid="cards">
           {withHeld(interactions, held).map(({ ix, held: h }, i, rows) => {
             const s = sessions.find((x) => x.machine_id === ix.machine_id && x.session_id === ix.session_id);
             const title = ix.session_title || (s ? sessionTitle(s) : ix.cwd || t("home.session"));
@@ -695,11 +695,11 @@ export function AgentSections({ onNewAgent }: { onNewAgent?: () => void }) {
         </Group>
       )}
       {/* An agent that stopped to ask the owner something (awaits_reply): its own section, apart from Unread's "done, not
-          seen yet", so an agent waiting for an answer is always noticed. Its rows carry the same × as the rest
+          seen yet", so an agent waiting for an answer is always noticed; hidden when empty. Its rows carry the same × as the rest
           (cardClose): an agent the owner does not mean to answer is deleted from the list, its transcript staying on its
           computer (hub/deleted_sessions.go). */}
-      {loaded && (
-        <Group title={stateName("awaits_reply")} count={groups.reply.length} empty={t("home.empty_awaits_reply")} grid>
+      {loaded && groups.reply.length > 0 && (
+        <Group title={stateName("awaits_reply")} count={groups.reply.length} grid>
           {groups.reply.map((g, i) => (
             <GroupTask key={g.key} g={g} i={i} machine={name(g.lead.machine_id)} pill={<Ago iso={g.lead.updated_at} />} footer={sessionCan(g.lead, "send") ? <ContinueAction s={g.lead} title={sessionTitle(g.launcher ?? g.sessions[0]!)} several={g.sessions.length > 1} /> : undefined} onDelete={setDeleting} closeLabel={t("home.delete_agent")} />
           ))}

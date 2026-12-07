@@ -44,9 +44,7 @@
   "open_setup": "打开设置",
   "close_agent": "关闭这个 Agent",
   "delete_agent": "删除这个 Agent",
-  "empty_needs_you": "没有等你处理的。Agent 要你批准或回答时，会出现在这里。",
   "empty_working": "现在没有在干活的 Agent。",
-  "empty_awaits_reply": "没有等你回复的 Agent。",
   "recently_viewed": "最近看过",
   "recently_viewed_remove": "从「最近看过」移除"
 }

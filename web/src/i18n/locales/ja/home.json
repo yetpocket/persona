@@ -44,9 +44,7 @@
   "open_setup": "セットアップを開く",
   "close_agent": "この Agent を閉じる",
   "delete_agent": "この Agent を削除",
-  "empty_needs_you": "対応待ちはありません。エージェントが承認や回答を求めると、ここに表示されます。",
   "empty_working": "作業中のエージェントはありません。",
-  "empty_awaits_reply": "返信待ちのエージェントはありません。",
   "recently_viewed": "最近見た",
   "recently_viewed_remove": "「最近見た」から削除"
 }

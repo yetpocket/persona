@@ -156,8 +156,8 @@ describe("actionable Needs you rows", () => {
     expect(outboxRow()).toBeNull();
     expect(computerRow("box")).toBeNull();
     expect(computerRow("new")).toBeNull();
-    // this fork always shows Needs you (with an empty line when it has nothing), so the heading stays
+    // Needs you hides once every request and actionable row is cleared
     const needs = [...host.querySelectorAll("h2")].find((h) => h.textContent === "需要你");
-    expect(needs?.parentElement?.querySelector("span")?.textContent).toBe("0");
+    expect(needs).toBeUndefined();
   });
 });

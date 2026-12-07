@@ -46,9 +46,7 @@
   "open_setup": "Open setup",
   "close_agent": "Close this agent",
   "delete_agent": "Delete this agent",
-  "empty_needs_you": "Nothing is waiting on you. An agent asking for approval or an answer shows up here.",
   "empty_working": "No agent is working right now.",
-  "empty_awaits_reply": "No agent is waiting for your reply.",
   "recently_viewed": "Recently viewed",
   "recently_viewed_remove": "Remove from Recently viewed"
 }

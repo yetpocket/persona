@@ -76,13 +76,13 @@ describe("a card the task's supervisor holds (lib/supervisor-held.ts)", () => {
   it("is neither listed nor counted in Needs you, and offers no Yes / No; its agent is listed Working", () => {
     const a = agent(1, 0, "needs_you", { title: "清理构建目录" });
     const html = render([a], [screen(a.session_id, { delegating: true })]);
-    // this fork always shows Needs you (with an empty line when it has nothing), so the heading is there; the held
-    // card itself is neither listed nor counted
+    // the held card is neither listed nor counted, so Needs you stays hidden when nothing else needs the user
     expect(html).not.toContain("rmdir build");
     expect(buttonLabels(html)).not.toContain("Yes");
     expect(buttonLabels(html)).not.toContain("No");
     expect(html).not.toContain("1 个 Agent 需要你");
-    expect(needsCount(html)).toBe("0");
+    expect(heading(html, "需要你")).toBe(-1);
+    expect(needsCount(html)).toBeUndefined();
     // waiting on the supervisor, not stuck on the user: no Stuck row, and its agent is the Working row (the state the
     // main chat and the sidebar show it in)
     expect(heading(html, "卡住了，要你去看")).toBe(-1);
@@ -142,8 +142,8 @@ it("leaves out a row the user took out of Recently viewed", () => {
   expect(render([a])).not.toContain(t("home.recently_viewed"));
 });
 
-// This fork's sections as its Overview always had them (the morning glance above them is upstream's): Awaiting your
-// reply apart from Unread, the open tasks inside Working, Needs you always drawn with an empty line.
+// This fork's sections on Overview (the morning glance above them is upstream's): Awaiting your reply apart from
+// Unread, the open tasks inside Working, and Needs you / Awaiting your reply hidden when empty.
 it("draws Awaiting your reply apart from Unread, for an idle agent that stopped on a question", () => {
   const asking = agent(1, 0, "idle", { view: { phase: "done", reason: { kind: "asks", unseen: false } } as Session["view"] });
   const html = render([asking]);
@@ -151,12 +151,20 @@ it("draws Awaiting your reply apart from Unread, for an idle agent that stopped 
   expect(heading(html, "完成未看")).toBe(-1);
 });
 
-it("keeps Needs you and Awaiting your reply on the page with nothing in them, each saying so", () => {
-  const html = render([]);
-  expect(heading(html, "需要你")).toBeGreaterThan(-1);
-  expect(html).toContain(t("home.empty_needs_you"));
-  expect(heading(html, "待你回复")).toBeGreaterThan(-1);
-  expect(html).toContain(t("home.empty_awaits_reply"));
+it("hides Needs you and Awaiting your reply when empty, and shows them when they have content", () => {
+  const emptyHtml = render([]);
+  expect(heading(emptyHtml, "需要你")).toBe(-1);
+  expect(heading(emptyHtml, "待你回复")).toBe(-1);
+
+  const a = agent(1, 0, "needs_you");
+  const withNeeds = render([a], [{ id: "p", kind: "permission", machine_id: "mac", session_id: a.session_id, tool_name: "Bash", tool_input: { command: "ls" } } as Interaction]);
+  expect(heading(withNeeds, "需要你")).toBeGreaterThan(-1);
+  expect(heading(withNeeds, "待你回复")).toBe(-1);
+
+  const asking = agent(2, 0, "idle", { view: { phase: "done", reason: { kind: "asks", unseen: false } } as Session["view"] });
+  const withReply = render([asking]);
+  expect(heading(withReply, "需要你")).toBe(-1);
+  expect(heading(withReply, "待你回复")).toBeGreaterThan(-1);
 });
 
 it("puts the open tasks' cards above Working's agents, and no section of their own", () => {
