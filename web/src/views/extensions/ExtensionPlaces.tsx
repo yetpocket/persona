@@ -34,9 +34,9 @@ export function OverviewArrangeButton({ on, onClick }: { on: boolean; onClick: (
   return <IconButton icon="grid" label={t("home.arrange")} pressed={on} onClick={onClick} />;
 }
 
-/** While Overview is arranged: the heading over it (`onDone`), or a section's bar (`section`), from the editor's chunk.
- *  `items`: Overview's cards and sections as arranged. */
-export function OverviewArranging(props: { items: readonly ArrangedItem<UIPlace>[]; section?: SectionId; onDone?: () => void }) {
+/** While Overview is arranged: the heading over it (`onDone`), a section's bar (`section`), or the page-level block
+ *  switches (`blocks`), from the editor's chunk. `items`: Overview's cards and sections as arranged. */
+export function OverviewArranging(props: { items: readonly ArrangedItem<UIPlace>[]; section?: SectionId; blocks?: boolean; onDone?: () => void }) {
   return (
     <Suspense fallback={null}>
       <OverviewArrange {...props} />

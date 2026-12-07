@@ -188,4 +188,26 @@ describe("OverviewDigest", () => {
     });
     expect(host.textContent).toContain("Approve the digest rollout");
   });
+
+  it("can hide Top-N or Theme clusters independently, and skips fetching when both are hidden", async () => {
+    act(() => root.render(<OverviewDigest showTopN showClusters={false} />));
+    await flush();
+    expect(host.textContent).toContain("优先处理 Top-N");
+    expect(host.textContent).toContain("Approve the digest rollout");
+    expect(host.textContent).not.toContain("主题簇");
+    expect(host.textContent).not.toContain("Engineering");
+
+    act(() => root.render(<OverviewDigest showTopN={false} showClusters />));
+    await flush();
+    expect(host.textContent).not.toContain("优先处理 Top-N");
+    expect(host.textContent).not.toContain("Approve the digest rollout");
+    expect(host.textContent).toContain("主题簇");
+    expect(host.textContent).toContain("Engineering");
+
+    fetchMock.mockClear();
+    act(() => root.render(<OverviewDigest showTopN={false} showClusters={false} />));
+    await flush();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(host.querySelector("[data-overview-digest]")).toBeNull();
+  });
 });

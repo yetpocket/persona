@@ -21,16 +21,26 @@ import {
   reasonKey,
 } from "./digest-model";
 
-export function OverviewDigest() {
+export function OverviewDigest({
+  showTopN = true,
+  showClusters = true,
+  className = "mt-10",
+}: {
+  showTopN?: boolean;
+  showClusters?: boolean;
+  className?: string;
+} = {}) {
+  const active = showTopN || showClusters;
   const [axis, setAxis] = useState<DigestAxis>("category");
   const [reload, setReload] = useState(0);
   const [digest, setDigest] = useState<OverviewDigest | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(active);
   const [failed, setFailed] = useState(false);
   const [selectedKey, setSelectedKey] = useState<string>("");
   const [showHistory, setShowHistory] = useState(false);
 
   useEffect(() => {
+    if (!active) return;
     let alive = true;
     setLoading(true);
     setFailed(false);
@@ -48,7 +58,7 @@ export function OverviewDigest() {
     return () => {
       alive = false;
     };
-  }, [axis, reload]);
+  }, [active, axis, reload]);
 
   const topN = topNOf(digest);
   const allClusters = clustersOf(digest);
@@ -95,16 +105,34 @@ export function OverviewDigest() {
     [axis, digest?.generated_at],
   );
 
+  if (!active) return null;
+  if (!showTopN && !loading && !failed && allClusters.length === 0) return null;
+
+  const sectionTitle = showTopN ? t("overview-digest.title") : t("overview-digest.clusters_title");
+
   return (
-    <section data-overview-digest className="mt-10" aria-labelledby="overview-digest-title">
-      <Rule
-        title={t("overview-digest.title")}
-        count={digest?.totals?.top_n ?? topN.length}
-        tone="text-status-needs-ink"
-      />
-      <h2 id="overview-digest-title" className="sr-only">
-        {t("overview-digest.title")}
-      </h2>
+    <section data-overview-digest className={className} aria-labelledby="overview-digest-title">
+      {showTopN ? (
+        <>
+          <Rule
+            title={t("overview-digest.title")}
+            count={digest?.totals?.top_n ?? topN.length}
+            tone="text-status-needs-ink"
+          />
+          <h2 id="overview-digest-title" className="sr-only">
+            {sectionTitle}
+          </h2>
+        </>
+      ) : (
+        (loading || failed) && (
+          <>
+            <Rule title={sectionTitle} />
+            <h2 id="overview-digest-title" className="sr-only">
+              {sectionTitle}
+            </h2>
+          </>
+        )
+      )}
 
       {loading && <DigestSkeleton />}
       {!loading && failed && (
@@ -123,20 +151,26 @@ export function OverviewDigest() {
 
       {!loading && !failed && (
         <>
-          {topN.length === 0 ? (
-            <Quiet>{t("overview-digest.topn_empty")}</Quiet>
-          ) : (
-            <ol className="flex flex-col">
-              {topN.map((item, i) => (
-                <TopNRow key={item.id} item={item} rank={i + 1} />
-              ))}
-            </ol>
+          {showTopN && (
+            topN.length === 0 ? (
+              <Quiet>{t("overview-digest.topn_empty")}</Quiet>
+            ) : (
+              <ol className="flex flex-col">
+                {topN.map((item, i) => (
+                  <TopNRow key={item.id} item={item} rank={i + 1} />
+                ))}
+              </ol>
+            )
           )}
 
-          {allClusters.length > 0 && (
-            <div className="mt-8">
+          {showClusters && allClusters.length > 0 && (
+            <div className={cx(showTopN && "mt-8")}>
               <div className="mb-3 flex flex-wrap items-center gap-3">
-                <h3 className="text-meta font-semibold text-ink-2">{t("overview-digest.clusters_title")}</h3>
+                {showTopN ? (
+                  <h3 className="text-meta font-semibold text-ink-2">{t("overview-digest.clusters_title")}</h3>
+                ) : (
+                  <h2 id="overview-digest-title" className="text-meta font-semibold text-ink-2">{t("overview-digest.clusters_title")}</h2>
+                )}
                 <span className="h-px min-w-4 flex-1 bg-line" aria-hidden />
                 <AxisSwitch axis={axis} onChange={(next) => { setAxis(next); setShowHistory(false); }} />
                 {axis === "project" && historical.length > 0 && (
@@ -154,17 +188,17 @@ export function OverviewDigest() {
               {clusters.length === 0 && historical.length > 0 && <Quiet>{t("overview-digest.history_empty")}</Quiet>}
               <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                 {clusters.map((c) => {
-                  const active = selected?.key === c.key;
+                  const activeCluster = selected?.key === c.key;
                   const label = c.label || (c.key === CLUSTER_UNGROUPED ? t("overview-digest.cluster_ungrouped") : c.key);
                   return (
                     <button
                       key={c.key}
                       type="button"
-                      aria-pressed={active}
+                      aria-pressed={activeCluster}
                       onClick={() => setSelectedKey(c.key)}
                       className={cx(
                         "rounded-card border p-3 text-left transition-colors",
-                        active
+                        activeCluster
                           ? "border-accent bg-surface shadow-card"
                           : "border-line bg-surface/60 hover:border-line-strong hover:bg-hover",
                       )}

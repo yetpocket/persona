@@ -8,6 +8,7 @@
 import { useEffect, useRef } from "react";
 import { t } from "../../i18n";
 import type { UIPlace } from "../../lib/extension-ui";
+import { isOverviewBlockHidden, OVERVIEW_BLOCKS, saveOverviewBlockHidden, type OverviewBlockId } from "../../lib/overview-blocks";
 import { ALWAYS_SHOWN, cardKey, getOverviewPrefs, overviewRevision, saveOverview, sectionKey, useOverviewKept, useOverviewPrefs, useSectionsLocal, type ArrangedItem, type CardSpan, type OverviewEntry, type SectionId } from "../../lib/overview-cards";
 import { changeEntry, dropEntry, entriesOf, moveEntry, written } from "../../lib/overview-edit";
 import { useStartPageSynced } from "../../lib/start-page";
@@ -28,11 +29,57 @@ const TITLE: Record<SectionId, () => string> = {
   persona: () => t("overview-morning.persona"),
 };
 
-/** The heading over Overview being arranged (`onDone`), one card's controls (`card`) or a section's bar (`section`). */
-export function OverviewArrange({ items, card, section, onDone }: { items: Items; card?: UIPlace; section?: SectionId; onDone?: () => void }) {
+/** Each page-level block's name, matching its heading on Overview (views/Home.tsx). */
+const BLOCK_TITLE: Record<OverviewBlockId, () => string> = {
+  headline: () => t("extensions-overviewarrange.block_headline"),
+  yesterday: () => t("overview-morning.yesterday"),
+  follow: () => t("overview-morning.follow"),
+  today: () => t("overview-morning.today"),
+  digest_top_n: () => t("overview-digest.title"),
+  digest_clusters: () => t("overview-digest.clusters_title"),
+  attention: () => t("overview-attention.title"),
+};
+
+/** The heading over Overview being arranged (`onDone`), one card's controls (`card`), a section's bar (`section`), or
+ *  the page-level block switches (`blocks`). */
+export function OverviewArrange({ items, card, section, blocks, onDone }: { items: Items; card?: UIPlace; section?: SectionId; blocks?: boolean; onDone?: () => void }) {
   if (card) return <EditBar items={items} place={card} />;
   if (section) return <SectionBar items={items} section={section} />;
+  if (blocks) return <BlockToggles />;
   return <EditHead onDone={() => onDone?.()} />;
+}
+
+/** Switches for Overview's page-level blocks outside the right-column drag list (Headline, Yesterday, Follow-ups,
+ *  Today, Priority Top-N, Theme clusters, Attention savings): shown/hidden in the same synced preference list. */
+function BlockToggles() {
+  const prefs = useOverviewPrefs();
+  return (
+    <section data-overview-blocks className="mt-2 flex flex-col gap-2" aria-label={t("extensions-overviewarrange.page_sections")}>
+      <h2 className="text-meta font-medium text-ink">{t("extensions-overviewarrange.page_sections")}</h2>
+      {OVERVIEW_BLOCKS.map((block) => {
+        const title = BLOCK_TITLE[block]();
+        const hidden = isOverviewBlockHidden(prefs, block);
+        return (
+          <div
+            key={block}
+            data-overview-block={block}
+            className={cx(
+              "flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5 rounded-card px-3 py-2.5",
+              hidden ? "shadow-hairline" : "bg-surface shadow-card",
+            )}
+          >
+            <div className="min-w-24 flex-1">
+              <h3 className={cx("truncate text-meta font-medium", hidden ? "text-ink-3" : "text-ink")}>{title}</h3>
+              {hidden && <div className="truncate text-submeta text-ink-3">{t("extensions-overviewarrange.section_hidden")}</div>}
+            </div>
+            <div className="ml-auto flex items-center gap-1.5">
+              <Switch on={!hidden} onChange={(v) => saveOverviewBlockHidden(block, !v)} label={t("extensions-overviewarrange.show", { name: title })} />
+            </div>
+          </div>
+        );
+      })}
+    </section>
+  );
 }
 
 /** Over Overview while it is arranged: what to do, whether every device follows, Reset (with Undo) and Done. */

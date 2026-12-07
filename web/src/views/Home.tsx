@@ -10,13 +10,16 @@ import { isPending, machineErrorText } from "../lib/add-computer";
 import { api } from "../lib/api";
 import { classifyConnection } from "../lib/connection-failure";
 import { useScopedAgentSessions, useScopedInteractions, useScopedMachines, useScopedTodos } from "../lib/current-assistant";
+import { useExtensionSlot } from "../lib/extension-slots";
 import { loadFeed, loadToday, useFeed, type TodayBody } from "../lib/feed";
 import { homeNeedsYouDecisions } from "../lib/home-needs-you";
 import { homeTasks } from "../lib/home-tasks";
 import { lazyPage } from "../lib/lazy-page";
 import { disconnectExpected } from "../lib/machine-connection-state";
-import { stampedHeaders, chosenManager } from "../lib/manager-choice";
+import { stampedHeaders, chosenManager, useChosenManager } from "../lib/manager-choice";
 import { agendaRows, briefConversations, followRows, latestBrief, recapRows } from "../lib/morning";
+import { isOverviewBlockHidden } from "../lib/overview-blocks";
+import { arrangeOverview, useOverviewPrefs } from "../lib/overview-cards";
 import { href, onLinkClick } from "../lib/router";
 import type { Task } from "../lib/routines";
 import { useScrollMemory } from "../lib/scroll-memory";
@@ -26,7 +29,7 @@ import { makeSessionLookup } from "../lib/todos";
 import type { Machine } from "../lib/types";
 import { cx, IconButton, useNow } from "../ui/atoms";
 import { Icon } from "../ui/icons";
-import { OverviewArrangeButton } from "./extensions/ExtensionPlaces";
+import { OverviewArrangeButton, OverviewArranging } from "./extensions/ExtensionPlaces";
 import { OverviewBody, type OverviewSections } from "./OverviewBody";
 import { Rule } from "./overview/MorningParts";
 import { FollowUps, Today, Yesterday } from "./overview/MorningStory";
@@ -94,6 +97,18 @@ export function Home({ onToggleSidebar, onNewAgent }: { onToggleSidebar: () => v
   const scroller = useRef<HTMLDivElement>(null);
   useScrollMemory(scroller, "/overview");
   const [arranging, setArranging] = useState(false);
+  const [keepLeftWhileArranging, setKeepLeftWhileArranging] = useState(false);
+  const overviewPrefs = useOverviewPrefs();
+  const chosen = useChosenManager();
+  const overviewCards = useExtensionSlot("overview_card", chosen ?? undefined);
+
+  const showHeadline = !isOverviewBlockHidden(overviewPrefs, "headline");
+  const showYesterday = !isOverviewBlockHidden(overviewPrefs, "yesterday");
+  const showFollow = !isOverviewBlockHidden(overviewPrefs, "follow");
+  const showToday = !isOverviewBlockHidden(overviewPrefs, "today");
+  const showDigestTopN = !isOverviewBlockHidden(overviewPrefs, "digest_top_n");
+  const showDigestClusters = !isOverviewBlockHidden(overviewPrefs, "digest_clusters");
+  const showAttention = !isOverviewBlockHidden(overviewPrefs, "attention");
 
   const done = recap.filter((r) => r.ok).length;
   const failed = recap.length - done;
@@ -107,6 +122,25 @@ export function Home({ onToggleSidebar, onNewAgent }: { onToggleSidebar: () => v
     tokens: <Tokens />,
     knowledge: <Knowledge />,
     persona: <PersonaRunning routines={routines} now={now} />,
+  };
+
+  const arrangedRight = useMemo(() => arrangeOverview(overviewCards, overviewPrefs), [overviewCards, overviewPrefs]);
+  const hasRight = arrangedRight.some((it) => ("card" in it ? !it.hidden : !it.hidden && Boolean(sections[it.section])));
+  const showLeft = decisionTodos.length > 0 || showYesterday || showFollow || showToday;
+  const showRight = arranging || hasRight;
+  const renderLeft = showLeft || (arranging && keepLeftWhileArranging);
+  const twoColumns = renderLeft && showRight;
+  const showMorningGrid = showLeft || showRight;
+  const showDigest = showDigestTopN || showDigestClusters;
+
+  const toggleArranging = () => {
+    const next = !arranging;
+    setArranging(next);
+    setKeepLeftWhileArranging(next && showLeft);
+  };
+  const doneArranging = () => {
+    setArranging(false);
+    setKeepLeftWhileArranging(false);
   };
 
   return (
@@ -123,40 +157,61 @@ export function Home({ onToggleSidebar, onNewAgent }: { onToggleSidebar: () => v
           <Icon name="bell" size={14} stroke={2.1} className="shrink-0" />
           <span>{t("notifications.entry_link")}</span>
         </a>
-        <OverviewArrangeButton on={arranging} onClick={() => setArranging((on) => !on)} />
+        <OverviewArrangeButton on={arranging} onClick={toggleArranging} />
       </header>
       <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto flex max-w-6xl flex-col px-5 pt-2 pb-16 sm:px-10">
-          <Headline greeting={greeting(now)} date={now} done={done} meetings={meetings} follow={follow.rows.length} failed={failed} needs={needs} />
-          <div className="grid gap-x-10 gap-y-10 lg:grid-cols-5">
-            <div className="flex min-w-0 flex-col gap-10 lg:col-span-3">
-              {decisionTodos.length > 0 && (
-                <section data-overview-needs-you>
-                  <Rule title={t("lib-state-labels.needs_you")} count={decisionTodos.length} tone="text-status-needs-ink" link={{ to: { name: "todos" }, label: t("overview-morning.follow_all") }} />
-                  <div className="flex flex-col gap-1.5">
-                    <Suspense fallback={null}>
-                      <OverviewNeedsYouDecisions todos={decisionTodos} interactions={ownerInteractions} />
-                    </Suspense>
-                  </div>
-                </section>
+          {showHeadline && (
+            <Headline greeting={greeting(now)} date={now} done={done} meetings={meetings} follow={follow.rows.length} failed={failed} needs={needs} />
+          )}
+          <div className={cx("grid gap-x-10 gap-y-10", twoColumns && "lg:grid-cols-5", !showMorningGrid && "hidden")}>
+            {renderLeft && (
+              <div key="left" className={cx("flex min-w-0 flex-col gap-10", twoColumns && "lg:col-span-3")}>
+                {decisionTodos.length > 0 && (
+                  <section data-overview-needs-you>
+                    <Rule title={t("lib-state-labels.needs_you")} count={decisionTodos.length} tone="text-status-needs-ink" link={{ to: { name: "todos" }, label: t("overview-morning.follow_all") }} />
+                    <div className="flex flex-col gap-1.5">
+                      <Suspense fallback={null}>
+                        <OverviewNeedsYouDecisions todos={decisionTodos} interactions={ownerInteractions} />
+                      </Suspense>
+                    </div>
+                  </section>
+                )}
+                {showYesterday && <Yesterday rows={recap} fromBrief={Boolean(brief)} />}
+                {showFollow && <FollowUps rows={follow.rows} moreOverdue={follow.moreOverdue} />}
+                {showToday && <Today rows={agenda} now={now} />}
+              </div>
+            )}
+            <div
+              key="right"
+              className={cx(
+                "@container flex min-w-0 flex-col",
+                arranging ? "order-first gap-3 lg:order-none" : "gap-10",
+                twoColumns && "lg:col-span-2 lg:border-l lg:border-line lg:pl-10",
+                !showRight && "hidden",
               )}
-              <Yesterday rows={recap} fromBrief={Boolean(brief)} />
-              <FollowUps rows={follow.rows} moreOverdue={follow.moreOverdue} />
-              <Today rows={agenda} now={now} />
-            </div>
-            <div className="@container flex min-w-0 flex-col gap-10 lg:col-span-2 lg:border-l lg:border-line lg:pl-10">
-              <OverviewBody editing={arranging} onDone={() => setArranging(false)} sections={sections} />
+            >
+              <OverviewBody editing={arranging} onDone={doneArranging} sections={sections} />
+              {arranging && <OverviewArranging items={[]} blocks />}
             </div>
           </div>
-          <OverviewDigest />
+          {showDigest && (
+            <OverviewDigest
+              showTopN={showDigestTopN}
+              showClusters={showDigestClusters}
+              className={showMorningGrid ? "mt-10" : ""}
+            />
+          )}
           {/* this fork's agent sections, under the morning glance and its cards: what needs the owner, what is running,
               what finished unseen, recently viewed, as the fork's Overview always had them (views/overview/AgentSections.tsx) */}
-          <div data-overview-agent-sections className="mt-10 flex flex-col gap-10">
+          <div data-overview-agent-sections className={cx((showMorningGrid || showDigest) && "mt-10", "flex flex-col gap-10")}>
             <AgentSections onNewAgent={onNewAgent} />
           </div>
-          <Suspense fallback={null}>
-            <AttentionCard />
-          </Suspense>
+          {showAttention && (
+            <Suspense fallback={null}>
+              <AttentionCard />
+            </Suspense>
+          )}
         </div>
       </div>
     </div>
