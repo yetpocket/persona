@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/nwverse/persona/server/internal/host"
+	"github.com/nwverse/persona/server/internal/screen"
 )
 
 func TestObservedScreenNormalizesPTY(t *testing.T) {
@@ -115,6 +116,63 @@ func TestObserveFramedCreditsResizeAndClose(t *testing.T) {
 	b, _ := base64.StdEncoding.DecodeString(frames[1].Data)
 	if !bytes.Contains(b, []byte("ready")) || !bytes.Contains(b, []byte("\x1b[32m")) {
 		t.Fatalf("redraw: %q", b)
+	}
+}
+
+func TestObservedScreenDoesNotLeakUTF8StringsContaining0x9C(t *testing.T) {
+	// U+672C encodes as E6 9C AC, whose second byte 0x9C collides with 8-bit C1 ST.
+	// Without filtering, charmbracelet/x/ansi ends OSC/DCS mid-character and writes the tail
+	// into the cursor cell (Claude Code's empty input box), causing false input_draft refusals.
+	paint := []byte(
+		"\x18\x1b[2J\x1b[H" +
+			"────────────────────\r\n" +
+			"❯ \x1b[7m \x1b[0m\r\n" +
+			"────────────────────\r\n" +
+			"  footer\x1b[2;3H" +
+			"\x1b]7;file://host/path/本/dir\x00\x1b\\" + // i18n-ignore
+			"\x1b]2;Persona版本过旧\x1b\\" + // i18n-ignore
+			"\x1bP+q本TAIL\x1b\\" + // i18n-ignore
+			"\x1b_G本LEAK\x1b\\" + // i18n-ignore
+			"\x1b[?9001l",
+	)
+
+	// Test both whole-buffer and byte-by-byte chunking across escape/UTF-8 boundaries.
+	for _, tc := range []struct {
+		name string
+		feed func(*observedScreen, []byte)
+	}{
+		{"whole", func(s *observedScreen, b []byte) { s.write(b) }},
+		{"byte-by-byte", func(s *observedScreen, b []byte) {
+			for i := range b {
+				s.write(b[i : i+1])
+			}
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s := newObservedScreen(40, 6)
+			defer s.close()
+			tc.feed(s, paint)
+			if !s.ready {
+				t.Fatal("first paint did not reach ready state")
+			}
+			got := s.ansi()
+			if code, in := screen.CheckClaude(got); code != "" || in.Draft || in.Text != "" {
+				t.Fatalf("CheckClaude(%q) = code=%q draft=%v text=%q, want empty box", screen.Plain(got), code, in.Draft, in.Text)
+			}
+			for _, leaked := range []string{"过旧", "TAIL", "LEAK", "/dir"} { // i18n-ignore
+				if strings.Contains(got, leaked) {
+					t.Fatalf("string payload %q leaked onto grid: %q", leaked, screen.Plain(got))
+				}
+			}
+		})
+	}
+
+	// Standalone 8-bit C1 ST (not a UTF-8 continuation byte) must still close OSC cleanly.
+	s := newObservedScreen(40, 3)
+	defer s.close()
+	s.write([]byte("\x1b[2J\x1b[H\x1b]2;ascii\x9cOK\x1b[?9001l"))
+	if !s.ready || !strings.Contains(screen.Plain(s.ansi()), "OK") || strings.Contains(screen.Plain(s.ansi()), "ascii") {
+		t.Fatalf("standalone C1 ST screen = %q ready=%v", screen.Plain(s.ansi()), s.ready)
 	}
 }
 

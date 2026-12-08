@@ -22,6 +22,182 @@ type observedScreen struct {
 	mouseAny    bool
 	mouseSGR    bool
 	altScroll   bool
+	filter      ptyStringFilter
+}
+
+const (
+	ptyNormal uint8 = iota
+	ptyEsc
+	ptyOSC
+	ptyOSCEsc
+	ptyDCS
+	ptyDCSEsc
+	ptyIgnore // SOS / PM / APC: vt has no handlers and breaks on any byte >= 0x80 inside them
+	ptyIgnoreEsc
+)
+
+// ptyStringFilter shields charmbracelet/x/ansi's parser from misinterpreting UTF-8
+// continuation byte 0x9C (e.g. U+672C = E6 9C AC) as 8-bit C1 ST inside OSC/DCS strings,
+// and drops SOS/PM/APC strings whose UTF-8 bytes would otherwise leak onto the grid.
+type ptyStringFilter struct {
+	state   uint8
+	utf8Rem uint8
+	buf     []byte
+}
+
+func (f *ptyStringFilter) stepUTF8(b byte) (isCont bool) {
+	if f.utf8Rem > 0 && b >= 0x80 && b <= 0xBF {
+		f.utf8Rem--
+		return true
+	}
+	f.utf8Rem = 0
+	switch {
+	case b >= 0xC2 && b <= 0xDF:
+		f.utf8Rem = 1
+	case b >= 0xE0 && b <= 0xEF:
+		f.utf8Rem = 2
+	case b >= 0xF0 && b <= 0xF4:
+		f.utf8Rem = 3
+	}
+	return false
+}
+
+func (f *ptyStringFilter) filter(in []byte) []byte {
+	out := f.buf[:0]
+	if cap(out) < len(in) {
+		out = make([]byte, 0, len(in))
+	}
+	for _, b := range in {
+		switch f.state {
+		case ptyNormal:
+			if b == 0x1b {
+				f.state = ptyEsc
+			} else {
+				out = append(out, b)
+			}
+		case ptyEsc:
+			switch b {
+			case ']':
+				f.state = ptyOSC
+				f.utf8Rem = 0
+				out = append(out, 0x1b, ']')
+			case 'P':
+				f.state = ptyDCS
+				f.utf8Rem = 0
+				out = append(out, 0x1b, 'P')
+			case 'X', '^', '_':
+				f.state = ptyIgnore
+				f.utf8Rem = 0
+			case 0x1b:
+				out = append(out, 0x1b)
+			default:
+				f.state = ptyNormal
+				out = append(out, 0x1b, b)
+			}
+		case ptyOSC:
+			if b == 0x07 || b == 0x18 || b == 0x1a {
+				f.state = ptyNormal
+				f.utf8Rem = 0
+				out = append(out, b)
+			} else if b == 0x1b {
+				f.state = ptyOSCEsc
+				f.utf8Rem = 0
+			} else if cont := f.stepUTF8(b); b == 0x9c {
+				if !cont {
+					f.state = ptyNormal
+					out = append(out, b)
+				}
+			} else {
+				out = append(out, b)
+			}
+		case ptyOSCEsc:
+			switch b {
+			case '\\':
+				f.state = ptyNormal
+				out = append(out, 0x1b, '\\')
+			case ']':
+				f.state = ptyOSC
+				out = append(out, 0x1b, ']')
+			case 'P':
+				f.state = ptyDCS
+				out = append(out, 0x1b, 'P')
+			case 'X', '^', '_':
+				f.state = ptyIgnore
+				out = append(out, 0x1b, '\\')
+			case 0x1b:
+				out = append(out, 0x1b)
+			default:
+				f.state = ptyNormal
+				out = append(out, 0x1b, b)
+			}
+		case ptyDCS:
+			if b == 0x18 || b == 0x1a {
+				f.state = ptyNormal
+				f.utf8Rem = 0
+				out = append(out, b)
+			} else if b == 0x1b {
+				f.state = ptyDCSEsc
+				f.utf8Rem = 0
+			} else if cont := f.stepUTF8(b); b == 0x9c {
+				if !cont {
+					f.state = ptyNormal
+					out = append(out, b)
+				}
+			} else {
+				out = append(out, b)
+			}
+		case ptyDCSEsc:
+			switch b {
+			case '\\':
+				f.state = ptyNormal
+				out = append(out, 0x1b, '\\')
+			case ']':
+				f.state = ptyOSC
+				out = append(out, 0x1b, ']')
+			case 'P':
+				f.state = ptyDCS
+				out = append(out, 0x1b, 'P')
+			case 'X', '^', '_':
+				f.state = ptyIgnore
+				out = append(out, 0x1b, '\\')
+			case 0x1b:
+				out = append(out, 0x1b)
+			default:
+				f.state = ptyNormal
+				out = append(out, 0x1b, b)
+			}
+		case ptyIgnore:
+			if b == 0x18 || b == 0x1a {
+				f.state = ptyNormal
+				f.utf8Rem = 0
+			} else if b == 0x1b {
+				f.state = ptyIgnoreEsc
+				f.utf8Rem = 0
+			} else if cont := f.stepUTF8(b); b == 0x9c && !cont {
+				f.state = ptyNormal
+			}
+		case ptyIgnoreEsc:
+			switch b {
+			case '\\':
+				f.state = ptyNormal
+			case ']':
+				f.state = ptyOSC
+				out = append(out, 0x1b, ']')
+			case 'P':
+				f.state = ptyDCS
+				out = append(out, 0x1b, 'P')
+			case 'X', '^', '_':
+				f.state = ptyIgnore
+			case 0x1b:
+				// stay in ptyIgnoreEsc
+			default:
+				f.state = ptyNormal
+				out = append(out, 0x1b, b)
+			}
+		}
+	}
+	f.buf = out
+	return out
 }
 
 func validGrid(w, h int) bool { return w > 0 && h > 0 && w <= 4096 && h <= 4096 && w*h <= 1<<20 }
@@ -76,8 +252,12 @@ func (s *observedScreen) resetModes() {
 	s.altScroll = false
 }
 
-func (s *observedScreen) close()                   { _ = s.vt.Close(); <-s.drained }
-func (s *observedScreen) write(b []byte)           { _, _ = s.vt.Write(b) }
+func (s *observedScreen) close() { _ = s.vt.Close(); <-s.drained }
+func (s *observedScreen) write(b []byte) {
+	if filtered := s.filter.filter(b); len(filtered) > 0 {
+		_, _ = s.vt.Write(filtered)
+	}
+}
 func (s *observedScreen) resize(w, h int)          { s.ready = false; s.vt.Resize(w, h) }
 func (s *observedScreen) resizeKeepReady(w, h int) { s.vt.Resize(w, h) }
 func (s *observedScreen) ansi() string {
