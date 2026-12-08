@@ -23,8 +23,8 @@ import persona.core.navigation.Navigator
 /** The compact home navigation when the Agents tab is already open. */
 internal val agentsHomeChrome = HomeChrome(
     items = listOf(
-        NavItem(AppTab.Persona.name, "Assistant", PhIcons.Sparkle),
         NavItem(AppTab.Agents.name, "Agents", PhIcons.SquaresFour),
+        NavItem(AppTab.Persona.name, "Assistant", PhIcons.Sparkle),
     ),
     selected = AppTab.Agents.name,
     onSelect = {},

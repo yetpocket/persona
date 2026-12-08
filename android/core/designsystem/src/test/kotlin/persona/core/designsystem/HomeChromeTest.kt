@@ -771,4 +771,32 @@ class HomeChromeTest {
             assertEquals("Switcher shifted vertically in $candidate", shownBounds.top.value, hiddenBounds.top.value, 0.01f)
         }
     }
+
+    @Test fun glassSwitcherShowsBadgeOnLeadingAgentsTabWithinCapsuleBounds() {
+        rule.setContent {
+            PersonaTheme(style = AppStyle.Glass, reduceMotion = true) {
+                Box(Modifier.width(400.dp).height(120.dp).testTag("pane")) {
+                    HomeNavigation(
+                        items = listOf(
+                            NavItem("Agents", "Agents", PhIcons.SquaresFour, badge = 3),
+                            NavItem("Persona", "Assistant", PhIcons.Sparkle),
+                        ),
+                        selected = "Agents", onSelect = {},
+                        leading = { JPersonaButton(PersonaState.Idle, "Sidebar", {}) },
+                        trailing = { JIconButton(PhIcons.NotePencil, "New session", {}) },
+                    )
+                }
+            }
+        }
+        rule.waitForIdle()
+        val switcher = rule.onNodeWithTag("home-switcher").getBoundsInRoot()
+        val badge = rule.onNodeWithTag("home-badge").getBoundsInRoot()
+        val face = rule.onNodeWithContentDescription("Sidebar").getBoundsInRoot()
+        val newBtn = rule.onNodeWithContentDescription("New session").getBoundsInRoot()
+        val center = (switcher.left.value + switcher.right.value) / 2f
+        assertTrue("leading badge must stay within the Agents half: $badge / $switcher",
+            badge.left.value >= switcher.left.value && badge.right.value <= center + 1f)
+        assertDoesNotOverlap(badge, face, "leading badge / face")
+        assertDoesNotOverlap(badge, newBtn, "leading badge / new")
+    }
 }

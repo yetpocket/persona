@@ -73,7 +73,7 @@ data class InboxItemUiRoute(val itemId: String, val extensionId: String, val uiI
 @Serializable enum class SettingsPage { Diagnostics, Readiness, Notifications, PhoneData, Appearance, Devices, About, Pairing, ClaudeCode, ModelConfig, Hubs, Persona, Extensions, Mail, Feishu, Channels, HubUpdate, Translation, Triage, Capsule, Language, Codex, Agy, Providers, Storage, Desktops, Managers, FeishuBot, Sent, Connectors, AgentSettings, NotificationBackground, KnowledgeSelection, StandingAuthorizations, DigitalAssistant, SidebarPages, General, Advanced, Integrations, Labs }
 @Serializable @SerialName("persona.core.navigation.SettingsPageRoute") data class SettingsPageRoute(val page: SettingsPage) : NavKey
 
-enum class AppTab { Persona, Agents }
+enum class AppTab { Agents, Persona }
 
 interface Navigator {
     fun navigate(key: NavKey)

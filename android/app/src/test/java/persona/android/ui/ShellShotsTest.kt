@@ -18,6 +18,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -68,7 +69,7 @@ class ShellShotsTest {
         }
         var style by mutableStateOf(AppStyle.Glass)
         var dark by mutableStateOf(false)
-        var selected by mutableStateOf(AppTab.Persona)
+        var selected by mutableStateOf(AppTab.Agents)
         var sidebarOpened = false
         val app = ApplicationProvider.getApplicationContext<Application>()
         Shadows.shadowOf(app.packageManager).addActivityIfNotPresent(ComponentName(app, ComponentActivity::class.java))
@@ -94,10 +95,13 @@ class ShellShotsTest {
                     rule.onAllNodesWithText("Agents").assertCountEquals(1)
                     rule.onAllNodesWithText(inbox).assertCountEquals(0)
                     rule.onAllNodesWithText(settings).assertCountEquals(0)
-                    rule.onNodeWithText("Agents").performClick()
-                    assertEquals(AppTab.Agents, selected)
+                    val agentsBounds = rule.onNodeWithText("Agents").getBoundsInRoot()
+                    val assistantBounds = rule.onNodeWithText(assistant).getBoundsInRoot()
+                    assertTrue("Agents must appear before $assistant", agentsBounds.left < assistantBounds.left)
                     rule.onNodeWithText(assistant).performClick()
                     assertEquals(AppTab.Persona, selected)
+                    rule.onNodeWithText("Agents").performClick()
+                    assertEquals(AppTab.Agents, selected)
                     rule.onNodeWithContentDescription(sidebar).performClick()
                     assertTrue(sidebarOpened)
                     val bitmap = rule.onNodeWithTag("shot").captureToImage().asAndroidBitmap()

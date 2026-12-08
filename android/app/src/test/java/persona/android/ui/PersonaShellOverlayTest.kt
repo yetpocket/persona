@@ -122,7 +122,7 @@ class PersonaShellOverlayTest {
     }
 
 
-    @Test fun assistantAvatarBackScrimAndPickUseTheRealShell() = shell { scenario ->
+    @Test fun assistantAvatarBackScrimAndPickUseTheRealShell() = shell(initialTab = AppTab.Persona) { scenario ->
         awaitText("The trip outline is ready.")
         sidebar()
         close().assertExists()
@@ -184,7 +184,7 @@ class PersonaShellOverlayTest {
     }
 
     @Config(qualifiers = "en-w740dp-h951dp-mdpi")
-    @Test fun safeInsetsUseTheSamePlacementForTheAvatarAndBothColumns() = shell(sideInset = 48) { scenario ->
+    @Test fun safeInsetsUseTheSamePlacementForTheAvatarAndBothColumns() = shell(sideInset = 48, initialTab = AppTab.Persona) { scenario ->
         awaitText("The trip outline is ready.")
         // 740dp window, 692dp pane area: the avatar must operate the overlay, not the beside-column state.
         sidebar()
@@ -206,7 +206,7 @@ class PersonaShellOverlayTest {
 
     @Test fun unfoldingAnOpenDrawerBecomesAnOverlayAndBackKeepsThePage() {
         val width = mutableStateOf(411)
-        shell(width = width) { scenario ->
+        shell(width = width, initialTab = AppTab.Persona) { scenario ->
             awaitText("The trip outline is ready.")
             sidebar()
             assertTrue(close().getBoundsInRoot().left.value > 0f)
@@ -222,7 +222,7 @@ class PersonaShellOverlayTest {
         }
     }
 
-    @Test fun anUnselectedAgentsPageKeepsTheListOverItsPlaceholder() = shell { scenario ->
+    @Test fun anUnselectedAgentsPageKeepsTheListOverItsPlaceholder() = shell(initialTab = AppTab.Persona) { scenario ->
         awaitText("The trip outline is ready.")
         clickText("Agents")
         awaitText("Pick a session")
@@ -322,7 +322,7 @@ class PersonaShellOverlayTest {
 
     @Config(qualifiers = "en-w1000dp-h800dp-mdpi")
     @Test fun hidingTheSidebarBesideThePageStartsHiddenOnShellRestart() {
-        shell(automation = false) {
+        shell(automation = false, initialTab = AppTab.Persona) {
             awaitText("The trip outline is ready.")
             awaitText("Weekend plans")
             assertFalse(hasDisplayedContentDescription("Sidebar"))
@@ -356,7 +356,7 @@ class PersonaShellOverlayTest {
     @Config(qualifiers = "en-w1000dp-h800dp-mdpi")
     @Test fun overThePageOverlayDismissalDoesNotOverwriteKeptSidebarChoice() {
         val width = mutableStateOf(1000)
-        shell(width = width, automation = false) {
+        shell(width = width, automation = false, initialTab = AppTab.Persona) {
             awaitText("The trip outline is ready.")
             awaitText("Weekend plans")
             hideSidebar()
@@ -390,7 +390,7 @@ class PersonaShellOverlayTest {
 
     @Config(qualifiers = "en-w1000dp-h800dp-mdpi")
     @Test fun wideAgentsDrawerNeverShowsColumnFoldButton() {
-        shell(automation = false) {
+        shell(automation = false, initialTab = AppTab.Persona) {
             awaitText("The trip outline is ready.")
             awaitText("Weekend plans")
             clickText("Agents")
@@ -408,8 +408,6 @@ class PersonaShellOverlayTest {
         val resize = app.getString(persona.core.designsystem.R.string.designsystem_pane_resize)
         val collapsedState = app.getString(persona.core.designsystem.R.string.designsystem_pane_collapsed)
         shell(automation = false) {
-            awaitText("The trip outline is ready.")
-            clickText("Agents")
             awaitText(otherAgent.displayTitle)
             clickText(otherAgent.displayTitle)
             awaitText("The packing list is ready.")
@@ -443,8 +441,6 @@ class PersonaShellOverlayTest {
         val resize = app.getString(persona.core.designsystem.R.string.designsystem_pane_resize)
         val collapsedState = app.getString(persona.core.designsystem.R.string.designsystem_pane_collapsed)
         shell(automation = false) {
-            awaitText("The trip outline is ready.")
-            clickText("Agents")
             awaitText(otherAgent.displayTitle)
             clickText(otherAgent.displayTitle)
             awaitText("The packing list is ready.")
@@ -490,7 +486,7 @@ class PersonaShellOverlayTest {
         val app = ApplicationProvider.getApplicationContext<OverlayTestApplication>()
         val styleStore = AppStyleStore(app).apply { setLarkHomeMessages(false) }
         val messages = listedMessagesRepository()
-        shell(styleStore = styleStore, larkMessagesRepository = messages) { scenario ->
+        shell(styleStore = styleStore, larkMessagesRepository = messages, initialTab = AppTab.Persona) { scenario ->
             awaitText("The trip outline is ready.")
             sidebar()
             rule.onAllNodesWithText("Messages").assertCountEquals(0)
@@ -519,7 +515,7 @@ class PersonaShellOverlayTest {
     @Test fun disablingMessagesBehindAgentsRestoresThePreviousAssistantDetail() {
         val app = ApplicationProvider.getApplicationContext<OverlayTestApplication>()
         val styleStore = AppStyleStore(app).apply { setLarkHomeMessages(true) }
-        val navigation = mutableStateOf<((Router) -> ResolvedRoute?)?>(null)
+        val navigation = mutableStateOf<((Router) -> ResolvedRoute?)?>({ ResolvedRoute(AppTab.Persona, AssistantRoute) })
         shell(withTodos = true, styleStore = styleStore, larkMessagesRepository = listedMessagesRepository(),
             openNavigation = navigation) {
             awaitText("The trip outline is ready.")
@@ -557,7 +553,7 @@ class PersonaShellOverlayTest {
         val app = ApplicationProvider.getApplicationContext<OverlayTestApplication>()
         val styleStore = AppStyleStore(app).apply { setLarkHomeMessages(true) }
         val messages = MutableStateFlow<LarkMessagesRepository?>(null)
-        shell(styleStore = styleStore, larkMessagesFlow = messages) {
+        shell(styleStore = styleStore, larkMessagesFlow = messages, initialTab = AppTab.Persona) {
             awaitText("The trip outline is ready.")
             sidebar()
             rule.onNodeWithTag("sidebar-more-toggle").performClick()
@@ -749,10 +745,17 @@ class PersonaShellOverlayTest {
 
     @Config(qualifiers = "en-w411dp-h951dp-mdpi")
     @Test fun compactWindowDefaultsToSeparateWhenUnset() {
-        shell(sidebarLayout = null) {
-            awaitText("The trip outline is ready.")
+        shell(sidebarLayout = null) { scenario ->
+            awaitText(agent.displayTitle)
             rule.onNodeWithTag("home-switcher").assertExists()
             rule.onNodeWithTag("merged-sidebar-list").assertDoesNotExist()
+            val agentsBounds = rule.onNodeWithText("Agents").getBoundsInRoot()
+            val assistantBounds = rule.onNodeWithText("Assistant").getBoundsInRoot()
+            assertTrue("Agents must appear before Assistant", agentsBounds.left < assistantBounds.left)
+            clickText("Assistant")
+            awaitText("The trip outline is ready.")
+            back(scenario)
+            awaitText(agent.displayTitle)
         }
     }
 
@@ -800,6 +803,7 @@ class PersonaShellOverlayTest {
     private fun shell(agents: Boolean = false, sideInset: Int = 0, width: MutableState<Int>? = null,
         withTodos: Boolean = false, withComputers: Boolean = false, groupByTodo: Boolean = false,
         automation: Boolean = true,
+        initialTab: AppTab? = null,
         styleStore: AppStyleStore? = null,
         larkMessagesRepository: LarkMessagesRepository? = null,
         larkMessagesFlow: MutableStateFlow<LarkMessagesRepository?>? = null,
@@ -930,7 +934,11 @@ class PersonaShellOverlayTest {
             override fun groupTerminal(key: SessionKey): TerminalTransport? = null
             override fun exitDemo() = Unit
         }
-        val navigation = openNavigation ?: mutableStateOf<((Router) -> ResolvedRoute?)?>(if (agents) ({ ResolvedRoute(AppTab.Agents, route) }) else null)
+        val navigation = openNavigation ?: mutableStateOf<((Router) -> ResolvedRoute?)?>(when {
+            agents -> ({ ResolvedRoute(AppTab.Agents, route) })
+            initialTab != null -> ({ ResolvedRoute(initialTab, tabRoot(initialTab)) })
+            else -> null
+        })
         rule.mainClock.autoAdvance = false
         ActivityScenario.launch(ComponentActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->

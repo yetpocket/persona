@@ -715,9 +715,23 @@ private fun GlassHomeSwitcher(
                 }
             }
         }
-        val waiting = items.lastOrNull()?.badge ?: 0
-        if (waiting > 0) GlassHomeBadge(waiting,
-            Modifier.align(Alignment.TopEnd).offset(x = badgeOffset, y = -Tokens.Space.xs).testTag("home-badge"))
+        items.forEachIndexed { index, item ->
+            if (item.badge > 0) {
+                if (index == items.lastIndex) {
+                    GlassHomeBadge(
+                        item.badge,
+                        Modifier.align(Alignment.TopEnd).offset(x = badgeOffset, y = -Tokens.Space.xs).testTag("home-badge"),
+                    )
+                } else {
+                    Box(Modifier.align(Alignment.TopStart).width(surfacePadding + segmentWidth * (index + 1))) {
+                        GlassHomeBadge(
+                            item.badge,
+                            Modifier.align(Alignment.TopEnd).offset(y = -Tokens.Space.xs).testTag("home-badge"),
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 

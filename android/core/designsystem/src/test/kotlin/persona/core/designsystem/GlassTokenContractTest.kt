@@ -131,13 +131,13 @@ class GlassTokenContractTest {
     }
 
     @Test fun onlyFinalDefaultHomeAnswersUseTheNeutralBox() {
-        val items = listOf(NavItem("assistant", "Assistant", persona.core.designsystem.icons.PhIcons.Sparkle),
-            NavItem("agents", "Agents", persona.core.designsystem.icons.PhIcons.Terminal))
-        val home = HomeChrome(items, "assistant", {}, {})
+        val items = listOf(NavItem("Agents", "Agents", persona.core.designsystem.icons.PhIcons.Terminal),
+            NavItem("Persona", "Assistant", persona.core.designsystem.icons.PhIcons.Sparkle))
+        val home = HomeChrome(items, "Persona", {}, {})
         assertTrue(boxesHomeAnswer(true, AppStyle.Glass, home))
         assertTrue(!boxesHomeAnswer(false, AppStyle.Glass, home))
         assertTrue(!boxesHomeAnswer(true, AppStyle.Glass, null))
-        assertTrue(!boxesHomeAnswer(true, AppStyle.Glass, HomeChrome(items, "agents", {}, {})))
+        assertTrue(!boxesHomeAnswer(true, AppStyle.Glass, HomeChrome(items, "Agents", {}, {})))
         for (style in listOf(AppStyle.Brief, AppStyle.Board)) assertTrue(!boxesHomeAnswer(true, style, home))
     }
 

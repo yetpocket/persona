@@ -54,7 +54,13 @@ class HomeChrome(
     /** Where the home bar ends, in pixels from the page's top: what floats under it starts there (the link pill). */
     val barHeight: androidx.compose.runtime.MutableIntState? = null,
     val showSwitch: Boolean = true,
-)
+    /** Key of the Assistant/Persona tab when present in [items], independent of tab display order. */
+    val assistantKey: String? = items.firstOrNull {
+        it.key.equals("Persona", ignoreCase = true) || it.key.equals("assistant", ignoreCase = true)
+    }?.key ?: items.firstOrNull()?.key,
+) {
+    val isAssistantSelected: Boolean get() = assistantKey != null && assistantKey == selected
+}
 
 val LocalHomeChrome = staticCompositionLocalOf<HomeChrome?> { null }
 val LocalHomeDrawer = staticCompositionLocalOf { false }

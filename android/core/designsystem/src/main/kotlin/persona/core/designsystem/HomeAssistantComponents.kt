@@ -11,7 +11,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 
 internal fun boxesHomeAnswer(boxed: Boolean, style: AppStyle, home: HomeChrome?): Boolean =
-    boxed && style == AppStyle.Glass && home != null && home.items.firstOrNull()?.key == home.selected
+    boxed && style == AppStyle.Glass && home?.isAssistantSelected == true
 
 internal fun homeAnswerFill(palette: PersonaPalette): Color =
     if (palette.customRoles) palette.surfaceOpaque
