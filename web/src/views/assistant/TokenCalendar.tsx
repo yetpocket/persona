@@ -86,7 +86,7 @@ export default function TokenCalendar({ days, page }: { days?: UsageDays | null;
             </div>
           </>
         ) : page ? null : (
-          <button type="button" onClick={() => navigate({ name: "machines" }, false, { resourcesSection: "tokens" })} title={t("tokencalendar.open_page")} className="text-left hover:underline" data-token-calendar-line>
+          <button type="button" onClick={() => navigate({ name: "resources" }, false, { resourcesSection: "tokens" })} title={t("tokencalendar.open_page")} className="text-left hover:underline" data-token-calendar-line>
             {tRich("tokencalendar.line", {
               today: <b className="font-semibold text-ink">{formatTokens(lastDays(data.days, 1))}</b>,
               month: <b className="font-semibold text-ink">{formatTokens(lastDays(data.days, 30))}</b>,

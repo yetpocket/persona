@@ -33,7 +33,7 @@
   "launchers_failed": "无法加载启动器：{error}",
   "no_launchers": "这台电脑上暂无启动器",
   "sidebar": "侧边栏",
-  "machines": "资源",
+  "machines": "机器",
   "memory": "内存",
   "gpu": "图形处理器",
   "gpu_index": "GPU {index}",

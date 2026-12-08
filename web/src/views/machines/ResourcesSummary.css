@@ -1,17 +1,12 @@
-/* The Resources page's first-screen cards (ResourcesSummary.tsx): in the Machines page's chunk, never on the first
+/* The Resources page's first-screen cards (ResourcesSummary.tsx): in the Resources page's chunk, never on the first
    screen. Sizes are the named roles (styles.css @theme) or rem for the big figures. */
 .rs-cards { container-type: inline-size; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 12px; }
 .rs-card { position: relative; min-width: 0; border-radius: var(--radius-card); background: var(--surface); box-shadow: var(--shadow-card); padding: 14px 16px; }
-.rs-today { grid-column: span 6; }
-.rs-computers, .rs-quotas { grid-column: span 3; }
-.rs-cards:not([data-quotas]) .rs-today { grid-column: span 8; }
-.rs-cards:not([data-quotas]) .rs-computers { grid-column: span 4; }
+.rs-today { grid-column: span 8; }
+.rs-quotas { grid-column: span 4; }
+.rs-cards:not([data-quotas]) .rs-today { grid-column: 1 / -1; }
 @container (max-width: 900px) {
-  .rs-today, .rs-cards:not([data-quotas]) .rs-today { grid-column: 1 / -1; }
-  .rs-computers, .rs-quotas, .rs-cards:not([data-quotas]) .rs-computers { grid-column: span 6; }
-}
-@container (max-width: 560px) {
-  .rs-computers, .rs-quotas, .rs-cards:not([data-quotas]) .rs-computers { grid-column: 1 / -1; }
+  .rs-today, .rs-quotas { grid-column: 1 / -1; }
 }
 
 .rs-head { display: flex; align-items: center; gap: 8px; min-height: 20px; }
@@ -20,7 +15,6 @@
 .rs-link { margin-left: auto; font-size: var(--text-submeta); color: var(--ink-3); white-space: nowrap; border-radius: 4px; }
 .rs-link:hover { color: var(--ink); }
 .rs-meta { margin-left: auto; font-size: var(--text-submeta); color: var(--ink-3); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.rs-empty { margin-top: 16px; font-size: var(--text-label); color: var(--ink-3); }
 
 .rs-kpis { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 28px; margin-top: 10px; }
 .rs-kpi-label { margin-bottom: 6px; font-size: var(--text-label); color: var(--ink-3); }
@@ -43,15 +37,6 @@
 .rs-foot-value { display: flex; align-items: center; gap: 6px; font-size: var(--text-card-title); font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
 .rs-foot-label { margin-top: 1px; font-size: var(--text-submeta); color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rs-live { width: 7px; height: 7px; border-radius: 999px; background: var(--green); box-shadow: 0 0 0 3px color-mix(in srgb, var(--green) 22%, transparent); }
-
-.rs-rings { display: flex; justify-content: space-around; margin-top: 4px; }
-.rs-flags { display: flex; flex-direction: column; gap: 2px; margin-top: 4px; padding-top: 6px; border-top: 1px solid var(--line); }
-.rs-flag { display: flex; align-items: center; gap: 8px; min-width: 0; margin: 0 -6px; padding: 4px 6px; border-radius: 6px; font-size: var(--text-label); text-align: left; }
-.rs-flag:hover { background: var(--hover); }
-.rs-flag > i { flex: none; width: 7px; height: 7px; border-radius: 999px; }
-.rs-flag > span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rs-flag > .rs-meta { margin-left: 0; }
-.rs-flag-end { margin-left: auto; flex: none; font-weight: 600; }
 
 .rs-accounts { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
 .rs-account { display: flex; flex-direction: column; gap: 6px; }

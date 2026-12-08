@@ -38,6 +38,7 @@ describe("routes under a sub-path", () => {
     { name: "inbox", id: "lark:feed:1" },
     { name: "machines" },
     { name: "machine", mid: "laptop" },
+    { name: "resources" },
     { name: "terminal", mid: "laptop", id: "pane:w1:p2" },
     { name: "split" },
     { name: "settings" },

@@ -49,6 +49,7 @@ describe("the way back", () => {
     expect(fromTitle(s, "/kb/recordings/r1")).toBe(t("sidebar.nav_kb"));
     expect(fromTitle(s, "/workspace-board")).toBe(t("sidebar.nav_board"));
     expect(fromTitle(s, "/machines/m1")).toBe(t("sidebar.nav_machines"));
+    expect(fromTitle(s, "/resources")).toBe(t("sidebar.nav_resources"));
     // nothing to call it: the strip says where Back goes instead
     expect(fromTitle(s, "/s/m1/gone")).toBeUndefined();
     expect(fromTitle(s, "/compare/r1")).toBeUndefined();

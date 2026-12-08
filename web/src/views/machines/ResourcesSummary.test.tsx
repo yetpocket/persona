@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-// The Resources page's first screen (#21789): today's tokens with the hub's pace (#21788) and without it, the
-// computers' CPU and memory together with only the exceptions under them, and the quotas left in their tones.
+// The Resources page's first screen (#21789): today's tokens with the hub's pace (#21788) and without it, and the
+// subscription quotas left in their tones (computers live on their own Machines page).
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -17,7 +17,7 @@ vi.mock("../../lib/usage-windows", async (orig) => ({
   ...(await orig<typeof import("../../lib/usage-windows")>()),
   useUsageWindows: () => hub.accounts,
 }));
-import { fleetOf, ResourcesSummary, windowName, type ResourcesSection } from "./ResourcesSummary";
+import { ResourcesSummary, windowName, type ResourcesSection } from "./ResourcesSummary";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 const GB = 2 ** 30;
@@ -46,39 +46,19 @@ const metric = (id: string, cpu: number, memUsed: number, memTotal = 16 * GB, to
   usage: { today: { in: today, cache_read: today * 9, req: 3 }, per_minute: 1000, recent: [] },
 });
 
-async function show(machines: Machine[], metrics: MachineMetrics[], sections: ResourcesSection[] = [], opened: string[] = []) {
-  await act(async () => root.render(<ResourcesSummary machines={machines} metrics={metrics} onSection={(s) => sections.push(s)} onMachine={(id) => opened.push(id)} />));
+async function show(machines: Machine[], metrics: MachineMetrics[], sections: ResourcesSection[] = []) {
+  await act(async () => root.render(<ResourcesSummary machines={machines} metrics={metrics} onSection={(s) => sections.push(s)} />));
   await act(async () => {});
 }
 
-describe("computers together", () => {
-  it("weighs CPU by cores, adds memory up, and lists only the busy and the offline ones", () => {
-    const f = fleetOf(
-      [machine("a", true, 8), machine("b", true, 24), machine("c", false)],
-      [metric("a", 95, 10 * GB), metric("b", 15, 4 * GB, 48 * GB)],
-    );
-    expect(f.cpu).toBeCloseTo((95 * 8 + 15 * 24) / 32);
-    expect(f.cores).toBe(32);
-    expect(f.mem).toBeCloseTo((14 / 64) * 100);
-    expect([f.online, f.total]).toEqual([2, 3]);
-    expect(f.exceptions.map((e) => [e.id, e.level])).toEqual([["a", "critical"], ["c", "offline"]]);
-    expect(f.exceptions[0].detail).toBe("CPU 95%");
-  });
-
-  it("says memory alone when only memory is high, and nothing when all are well", () => {
-    expect(fleetOf([machine("a")], [metric("a", 10, 13.5 * GB)]).exceptions.map((e) => [e.level, e.detail])).toEqual([["warning", "内存 84%"]]);
-    expect(fleetOf([machine("a")], [metric("a", 10, 2 * GB)]).exceptions).toEqual([]);
-  });
-
-  it("opens an exception's computer, and each card's title goes to its section", async () => {
+describe("card titles and layout", () => {
+  it("routes each summary card's title to its section and renders no computers card", async () => {
     const sections: ResourcesSection[] = [];
-    const opened: string[] = [];
-    await show([machine("a"), machine("b", false)], [metric("a", 96, 2 * GB)], sections, opened);
-    act(() => host.querySelector<HTMLButtonElement>('[data-rs-exception="critical"]')!.click());
-    expect(opened).toEqual(["a"]);
-    expect(host.querySelector('[data-rs-exception="offline"]')?.textContent).toContain("离线");
-    for (const id of ["rs-today-title", "rs-computers-title"]) act(() => host.querySelector<HTMLButtonElement>(`#${id}`)!.click());
-    expect(sections).toEqual(["tokens", "computers"]);
+    hub.accounts = [{ id: "a", provider: "claude", name: "a", windows: [{ label: "5h", window_minutes: 300, used_percent: 20 }], sampled_at: new Date().toISOString() }];
+    await show([machine("a"), machine("b", false)], [metric("a", 96, 2 * GB)], sections);
+    expect(host.querySelector(".rs-computers")).toBeNull();
+    for (const id of ["rs-today-title", "rs-quotas-title"]) act(() => host.querySelector<HTMLButtonElement>(`#${id}`)!.click());
+    expect(sections).toEqual(["tokens", "quotas"]);
   });
 });
 

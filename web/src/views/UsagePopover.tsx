@@ -947,14 +947,14 @@ export function UsagePopover({
             )}
             {accounts.length > 0 && (
               <div className="usage-popover-span flex justify-end">
-                {/* the same cards on the Resources page's quota section, beside the tokens and the computers (#21789) */}
+                {/* the same cards on the Resources page's quota section, beside token usage (#21789) */}
                 <button
                   type="button"
                   data-usage-view-in-resources
                   className="text-submeta font-medium text-accent-ink hover:underline"
                   onClick={() => {
                     onClose?.();
-                    navigate({ name: "machines" }, false, { resourcesSection: "quotas" });
+                    navigate({ name: "resources" }, false, { resourcesSection: "quotas" });
                   }}
                 >
                   {tr("usage.view_in_resources")} ›

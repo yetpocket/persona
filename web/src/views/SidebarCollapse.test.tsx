@@ -94,9 +94,10 @@ describe("folding the whole sidebar", () => {
     await flush();
     const links = [...host.querySelectorAll("nav a")].map((a) => a.getAttribute("aria-label"));
     expect(links).toEqual(expect.arrayContaining(["总览", "收件箱", "待办"]));
-    // the pages used now and then wait under More, folded as in the open sidebar: no icons of their own (Settings is
-    // in this fork's kept set, so it has one)
+    // the pages used now and then wait under More, folded as in the open sidebar: no icons of their own (Machines and
+    // Settings are in this fork's kept set, so they have icons)
     for (const name of ["定时任务", "知识库", "资源"]) expect(host.querySelector(`a[aria-label="${name}"]`)).toBeNull();
+    expect(host.querySelector('a[aria-label="机器"]')).not.toBeNull();
     expect(host.querySelector('a[aria-label="设置"]')).not.toBeNull();
     // the main chat stands above the pages, in the open sidebar's order
     const main = host.querySelector<HTMLAnchorElement>('a[aria-label="主对话"]')!;
@@ -184,11 +185,11 @@ describe("localized page names in the drawer and desktop sidebar (#3579)", { tim
   // without it the same pages less Health
   const withHealth = <T,>(xs: readonly T[]) => (HEALTH ? [...xs] : xs.filter((_, i) => i !== 2));
   const locales = [
-    { lang: "en", full: ["Overview", "Inbox", "Health", "Scheduled tasks", "Knowledge", "Resources"], short: ["Home", "Inbox", "Health", "Tasks", "KB", "Resources"] },
-    { lang: "ja", full: ["概要", "受信トレイ", "ヘルスケア", "定期タスク", "ナレッジ", "リソース"], short: ["概要", "受信", "健康", "定期", "ナレッジ", "リソース"] },
-    { lang: "zh-Hans", full: ["总览", "收件箱", "健康", "定时任务", "知识库", "资源"], short: ["总览", "收件箱", "健康", "定时任务", "知识库", "资源"] },
+    { lang: "en", full: ["Overview", "Inbox", "Health", "Scheduled tasks", "Knowledge", "Machines", "Resources"], short: ["Home", "Inbox", "Health", "Tasks", "KB", "Hosts", "Resources"] },
+    { lang: "ja", full: ["概要", "受信トレイ", "ヘルスケア", "定期タスク", "ナレッジ", "マシン", "リソース"], short: ["概要", "受信", "健康", "定期", "ナレッジ", "マシン", "リソース"] },
+    { lang: "zh-Hans", full: ["总览", "收件箱", "健康", "定时任务", "知识库", "机器", "资源"], short: ["总览", "收件箱", "健康", "定时任务", "知识库", "机器", "资源"] },
   ].map((l) => ({ ...l, full: withHealth(l.full), short: withHealth(l.short) }));
-  const paths = withHealth(["/overview", "/inbox", "/health", "/routines", "/kb", "/machines"]);
+  const paths = withHealth(["/overview", "/inbox", "/health", "/routines", "/kb", "/machines", "/resources"]);
   const pageLink = (path: string) => host.querySelector<HTMLAnchorElement>(`a[href="${path}"]`)!;
   function DrawerPages() {
     const { all } = useNavPages();
