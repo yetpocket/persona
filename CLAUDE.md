@@ -41,8 +41,8 @@ uses Persona. Registered app identities (bundle IDs, App Groups, keychain groups
 
 ### Change control
 
-- **Every change goes issue → claim → branch → PR → merge after local verification passes**. Code, docs and config alike; never commit
-  or push to `main` directly. The complete flow and copyable commands are in `docs/operations/development-workflow.md`.
+- **Every change goes dedicated `git worktree` → branch → PR/MR → merge to `origin/main` after local verification → update local Persona**.
+  Code, docs and config alike; never edit directly in the shared checkout or push to `main`. Full flow: `docs/operations/development-workflow.md`.
 - **Persona Core is controlled**: a PR that changes a path in `schema/core-paths.txt` (tests-only changes excepted) carries the
   `core-change` label and a `## Why this must change the core` section, and requests the owners' review; `scripts/hooks/merge-pr.sh`
   checks it (`CONTRIBUTING.md`, "Changing Persona Core"). Module directories are unaffected.
@@ -135,9 +135,9 @@ The checklist holds the cross-client interaction rules and the iOS design-system
 
 ## Development workflow
 
-Every change follows **issue → claim → branch → PR → verification → merge**. Never commit or push to `main`; use one
-PR per issue and the detailed gate in [development-workflow.md](docs/operations/development-workflow.md#development-workflow).
-The complete claim, build and verification rules are in that doc; `docs/operations/collaboration.md` has copyable commands.
+Every change MUST run in its own dedicated `git worktree` and follow **worktree → branch → verification → PR/MR → merge to `origin/main` → update local Persona**.
+Never edit in the shared checkout or commit/push directly to `main`; use one PR per change and follow [development-workflow.md](docs/operations/development-workflow.md#development-workflow)
+(`docs/operations/collaboration.md` has copyable commands; run `./scripts/deploy.sh` or `./scripts/deploy.sh web` after merge to update the local Persona).
 
 ## Build and verify
 
