@@ -3,10 +3,13 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { OverviewEntry } from "../lib/overview-cards";
+import type { Machine } from "../lib/types";
 
 const mocks = vi.hoisted(() => ({
   digest: vi.fn(),
   attentionMounted: 0,
+  loaded: true,
+  machines: [] as Machine[],
 }));
 
 vi.mock("../lib/store", async (importOriginal) => {
@@ -14,7 +17,7 @@ vi.mock("../lib/store", async (importOriginal) => {
   return {
     ...real,
     useStore: <T,>(select: (s: ReturnType<typeof real.getState>) => T) =>
-      select({ ...real.getState(), loaded: true, machines: [], interactions: [], todos: [] }),
+      select({ ...real.getState(), loaded: mocks.loaded, machines: mocks.machines, interactions: [], todos: [] }),
   };
 });
 
@@ -88,6 +91,8 @@ beforeEach(() => {
   onOverviewSaved((p) => saved.push(p));
   noteOverviewKept(true);
   mocks.attentionMounted = 0;
+  mocks.loaded = true;
+  mocks.machines = [];
   mocks.digest.mockReset();
   mocks.digest.mockResolvedValue({
     axis: "category",
@@ -199,5 +204,43 @@ describe("Home Arrange Overview page section switches", () => {
     expect(mocks.attentionMounted).toBe(0);
     expect(host.querySelector("[data-overview-digest]")).toBeNull();
     expect(host.querySelector("[data-test-attention]")).toBeNull();
+  });
+});
+
+describe("Home header New agent button", () => {
+  const headerNewAgent = () =>
+    [...host.querySelectorAll<HTMLButtonElement>("header button")].find((b) => b.textContent?.trim() === t("home.new_agent"));
+
+  it("renders New agent in the top-right header when computers exist and invokes onNewAgent", async () => {
+    mocks.machines = [{ id: "m1", name: "Studio", online: true }];
+    const onNewAgent = vi.fn();
+    act(() => root.render(<Home onToggleSidebar={() => {}} onNewAgent={onNewAgent} />));
+    await flush();
+
+    const btn = headerNewAgent();
+    expect(btn).toBeDefined();
+    act(() => btn!.click());
+    expect(onNewAgent).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows New agent while still loading and hides it when loaded with no computers", async () => {
+    mocks.loaded = false;
+    mocks.machines = [];
+    const onNewAgent = vi.fn();
+    act(() => root.render(<Home onToggleSidebar={() => {}} onNewAgent={onNewAgent} />));
+    await flush();
+    expect(headerNewAgent()).toBeDefined();
+
+    mocks.loaded = true;
+    act(() => root.render(<Home onToggleSidebar={() => {}} onNewAgent={onNewAgent} />));
+    await flush();
+    expect(headerNewAgent()).toBeUndefined();
+  });
+
+  it("omits the header New agent button when onNewAgent is not passed", async () => {
+    mocks.machines = [{ id: "m1", name: "Studio", online: true }];
+    act(() => root.render(<Home onToggleSidebar={() => {}} />));
+    await flush();
+    expect(headerNewAgent()).toBeUndefined();
   });
 });

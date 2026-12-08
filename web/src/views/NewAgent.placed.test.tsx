@@ -88,8 +88,9 @@ describe("New agent opened on a place (#13523)", () => {
   it("resets Advanced options when reopened during the close animation", async () => {
     await open(null);
     const details = host.querySelector<HTMLElement>('[data-testid="new-agent-advanced"]')!;
-    act(() => advancedHeader().click());
     expect(advancedHeader().getAttribute("aria-expanded")).toBe("true");
+    act(() => advancedHeader().click());
+    expect(advancedHeader().getAttribute("aria-expanded")).toBe("false");
     const animate = Object.getOwnPropertyDescriptor(Element.prototype, "animate");
     Object.defineProperty(Element.prototype, "animate", {
       configurable: true,
@@ -100,7 +101,7 @@ describe("New agent opened on a place (#13523)", () => {
       expect(host.querySelector('[role="dialog"]')).not.toBeNull();
       expect(details.isConnected).toBe(true);
       await open(null);
-      expect(advancedHeader().getAttribute("aria-expanded")).toBe("false");
+      expect(advancedHeader().getAttribute("aria-expanded")).toBe("true");
       expect(document.activeElement).toBe(firstMessage());
     } finally {
       if (animate) Object.defineProperty(Element.prototype, "animate", animate);

@@ -115,7 +115,7 @@ def run(browser, base, hub, token, size, theme, shots, part="all"):
     page.evaluate("import('/src/lib/new-agent.ts').then(m => m.openNewAgent())")
     hosts = page.locator('[data-testid="start-host"]')
     expect(hosts).to_have_count(1)
-    page.get_by_text("高级选项", exact=True).click()  # Open in sits under Advanced options
+    expect(page.locator('[data-testid="new-agent-advanced"] > button[aria-expanded]')).to_have_attribute("aria-expanded", "true")
     expect(hosts).to_be_visible()
     expect(hosts.get_by_role("radio")).to_have_count(3)
     expect(hosts.get_by_role("radio", name="Orca · 默认")).to_have_attribute("aria-checked", "true")

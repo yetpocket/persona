@@ -367,7 +367,7 @@ function AgentForm({ open, onClose, preset }: NewAgentProps) {
   const carrying = useRef<ModelChoice | null>(null);
   const formTop = useRef<HTMLDivElement>(null);
   const firstMessage = useRef<HTMLTextAreaElement>(null);
-  const [advancedOpen, setAdvancedOpen] = useState(false);
+  const [advancedOpen, setAdvancedOpen] = useState(true);
   const folderInputRef = useRef<HTMLInputElement>(null);
   const workspaceCardRef = useRef<HTMLDivElement>(null);
   const worktreeBranchRef = useRef<HTMLInputElement>(null);
@@ -1117,10 +1117,10 @@ function AgentForm({ open, onClose, preset }: NewAgentProps) {
   // knowledge entry's New agent), which a card would replace.
   const cards = useMemo(() => recentCards(recents, machines), [recents, machines]);
   const presetFolder = Boolean(preset?.machineId && preset.cwd !== undefined);
-  // Every opening starts at the task, including a phone-width sheet and a reopen without a remount.
+  // Every opening starts at the task with Advanced options expanded by default, including a phone-width sheet and a reopen without a remount.
   useEffect(() => {
     if (!open) return;
-    setAdvancedOpen(false);
+    setAdvancedOpen(true);
     firstMessage.current?.focus({ preventScroll: true });
   }, [open]);
   const settled = launchersOf === mid && !loadingModels;

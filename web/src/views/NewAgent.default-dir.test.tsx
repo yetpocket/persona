@@ -141,7 +141,7 @@ describe("NewAgent default directory fallback on a new computer (#21299)", () =>
     await openDialog();
 
     expect(await folderValue()).toBe("/home/me/code/persona");
-    expect(advancedOpen()).toBe(false);
+    expect(advancedOpen()).toBe(true);
     expect(advancedHeader().textContent).toContain("~/code/persona");
     expect(startButton().disabled).toBe(false);
     expect(startReason()).toBeNull();
@@ -163,7 +163,7 @@ describe("NewAgent default directory fallback on a new computer (#21299)", () =>
     await openDialog();
 
     expect(await folderValue()).toBe("/home/me/code/latest");
-    expect(advancedOpen()).toBe(false);
+    expect(advancedOpen()).toBe(true);
     expect(startButton().disabled).toBe(false);
     expect(startReason()).toBeNull();
   });
@@ -172,7 +172,7 @@ describe("NewAgent default directory fallback on a new computer (#21299)", () =>
     await openDialog();
 
     expect(await folderValue()).toBe("/home/me");
-    expect(advancedOpen()).toBe(false);
+    expect(advancedOpen()).toBe(true);
     expect(startButton().disabled).toBe(false);
     expect(startReason()).toBeNull();
 
@@ -181,17 +181,17 @@ describe("NewAgent default directory fallback on a new computer (#21299)", () =>
     expect(launched[0]!.cwd).toBe("/home/me");
   });
 
-  it("falls back to /dirs home path when Machine.home is absent and keeps Advanced collapsed while loading", async () => {
+  it("falls back to /dirs home path when Machine.home is absent and keeps Advanced expanded by default while loading", async () => {
     state.machines = [{ id: "fresh", name: "Fresh PC", online: true }];
     const pendingDirs: Deferred[] = [];
     dirsHandler = () => new Promise<Response>((resolve) => pendingDirs.push({ url: "dirs", resolve }));
 
     await openDialog();
 
-    // Still waiting for /dirs: Start shows loading reason without flashing Advanced open.
+    // Still waiting for /dirs: Start shows loading reason while Advanced stays expanded by default.
     expect(startButton().disabled).toBe(true);
     expect(startReason()?.textContent?.trim()).toBeTruthy();
-    expect(advancedOpen()).toBe(false);
+    expect(advancedOpen()).toBe(true);
 
     await act(async () => {
       pendingDirs[0]!.resolve(json({ path: "/Users/alice", parent: "/Users", entries: [], recent: [] }));
@@ -199,7 +199,7 @@ describe("NewAgent default directory fallback on a new computer (#21299)", () =>
     await flush();
 
     expect(await folderValue()).toBe("/Users/alice");
-    expect(advancedOpen()).toBe(false);
+    expect(advancedOpen()).toBe(true);
     expect(startButton().disabled).toBe(false);
     expect(startReason()).toBeNull();
   });
@@ -223,14 +223,14 @@ describe("NewAgent default directory fallback on a new computer (#21299)", () =>
     await flush();
 
     expect(await folderValue()).toBe("/home/fresh/app");
-    expect(advancedOpen()).toBe(false);
+    expect(advancedOpen()).toBe(true);
     expect(startButton().disabled).toBe(false);
     expect(startReason()).toBeNull();
   });
 });
 
 describe("NewAgent disabled Start reasons and Advanced auto-expand (#21299)", () => {
-  it("shows a reason beside Start for offline machine and required first message without opening Advanced", async () => {
+  it("shows a reason beside Start for offline machine and required first message with Advanced expanded by default", async () => {
     state.machines = [
       { id: "offline", name: "Offline PC", online: false, home: "/home/off" },
     ];
@@ -238,7 +238,7 @@ describe("NewAgent disabled Start reasons and Advanced auto-expand (#21299)", ()
 
     expect(startButton().disabled).toBe(true);
     expect(startReason()?.textContent?.trim()).toBeTruthy();
-    expect(advancedOpen()).toBe(false);
+    expect(advancedOpen()).toBe(true);
 
     // Codex requiring a first message
     state.machines = [{ id: "fresh", name: "Fresh PC", online: true, home: "/home/me" }];
@@ -247,7 +247,7 @@ describe("NewAgent disabled Start reasons and Advanced auto-expand (#21299)", ()
 
     expect(startButton().disabled).toBe(true);
     expect(startReason()?.textContent?.trim()).toBeTruthy();
-    expect(advancedOpen()).toBe(false);
+    expect(advancedOpen()).toBe(true);
 
     const textarea = host.querySelector<HTMLTextAreaElement>("textarea")!;
     await act(async () => {
@@ -268,7 +268,7 @@ describe("NewAgent disabled Start reasons and Advanced auto-expand (#21299)", ()
 
     expect(startButton().disabled).toBe(true);
     expect(startReason()?.textContent?.trim()).toBeTruthy();
-    expect(advancedOpen()).toBe(false);
+    expect(advancedOpen()).toBe(true);
 
     await act(async () => {
       pendingLaunchers[0]!.resolve(json({ launchers: [{ name: "claude", agent: "claude" }] }));
@@ -277,6 +277,32 @@ describe("NewAgent disabled Start reasons and Advanced auto-expand (#21299)", ()
 
     expect(startButton().disabled).toBe(false);
     expect(startReason()).toBeNull();
+  });
+
+  it("auto-expands a manually collapsed Advanced section and highlights/focuses Folder when switching to a computer with no resolvable folder", async () => {
+    state.machines = [
+      { id: "fresh", name: "Fresh PC", online: true, home: "/home/me" },
+      { id: "broken", name: "Broken PC", online: true },
+    ];
+    dirsHandler = (mid) =>
+      mid === "broken"
+        ? json({ error: "unavailable" }, 502)
+        : json({ path: "/home/me", parent: "/home", entries: [], recent: [] });
+
+    await openDialog();
+    expect(advancedOpen()).toBe(true);
+    await toggleAdvanced();
+    expect(advancedOpen()).toBe(false);
+
+    await act(async () => machineChip("Broken PC").click());
+    await flush();
+
+    expect(startButton().disabled).toBe(true);
+    expect(startReason()?.textContent?.trim()).toBeTruthy();
+    expect(advancedOpen()).toBe(true);
+    expect(folderInput().getAttribute("data-start-blocker-field")).toBe("folder");
+    expect(folderInput().getAttribute("aria-invalid")).toBe("true");
+    expect(document.activeElement).toBe(folderInput());
   });
 
   it("auto-expands Advanced options and highlights/focuses Folder when no default folder can be resolved", async () => {

@@ -226,7 +226,7 @@ describe("New Agent desktop project presets", () => {
   it("allows a Claude temporary session with the selected permission mode", async () => {
     await open("desktop-preset", { machineId: "pc", cwd: "", launcher: "claude-desktop" }, false);
     expect(host.querySelector("[data-dialog-footer]")!.textContent).toContain(t("newagent.temporary_session"));
-    expect(advancedHeader().getAttribute("aria-expanded")).toBe("false");
+    expect(advancedHeader().getAttribute("aria-expanded")).toBe("true");
     await openAdvanced();
     expect(host.textContent).toContain(t("newagent.temporary_session"));
     expect(host.textContent).toContain(t("newagent.permission_mode"));

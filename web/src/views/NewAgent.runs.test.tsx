@@ -123,28 +123,28 @@ afterEach(async () => {
 });
 
 describe("New agent's Runs (#8916)", () => {
-  it("puts the task, target, model and attachments first with Advanced folded", async () => {
+  it("puts the task, target, model and attachments first with Advanced expanded by default", async () => {
     expect(document.activeElement).toBe(textarea());
     expect(textarea().compareDocumentPosition(advancedButton()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(advancedOpen()).toBe(false);
+    expect(advancedOpen()).toBe(true);
     expect(document.querySelector('[data-testid="new-agent-model"]')).not.toBeNull();
     expect(document.querySelector(`[aria-label="${t("newagent.add_files")}"]`)).not.toBeNull();
     const content = () => document.getElementById(advancedButton().getAttribute("aria-controls")!);
-    // folded, the fields stay mounted (inert), as they did in the <details> before: what was typed is kept
-    expect(content()?.closest("[inert]")).not.toBeNull();
+    expect(content()?.closest("[inert]")).toBeNull();
     const folder = () => [...content()!.querySelectorAll<HTMLInputElement>("input")].find((input) => input.value === "/projects/demo");
     expect(folder()).toBeDefined();
     await click(advancedButton());
-    expect(advancedOpen()).toBe(true);
+    expect(advancedOpen()).toBe(false);
+    await tick(450);
+    // folded, the fields stay mounted (inert), as they did in the <details> before: what was typed is kept
+    expect(content()?.closest("[inert]")).not.toBeNull();
     expect(folder()).toBeDefined();
     await click(advancedButton());
-    expect(advancedOpen()).toBe(false);
-    await click(advancedButton());
+    expect(advancedOpen()).toBe(true);
     expect(folder()!.value).toBe("/projects/demo");
   });
 
   it("keeps custom branch, permission, effort and Runs after folding and sends them unchanged", async () => {
-    await click(advancedButton());
     await worktreeOn();
     const branch = document.querySelector<HTMLInputElement>("[data-worktree-branch]")!;
     await act(async () => {
@@ -174,7 +174,6 @@ describe("New agent's Runs (#8916)", () => {
   });
 
   it("drops an unavailable Worktree from the summary when the folder changes", async () => {
-    await click(advancedButton());
     await worktreeOn();
     const branch = document.querySelector<HTMLInputElement>("[data-worktree-branch]")!;
     await act(async () => {

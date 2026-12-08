@@ -27,7 +27,7 @@ import { useStore, withTaskRows } from "../lib/store";
 import { userCards } from "../lib/supervisor-held";
 import { makeSessionLookup } from "../lib/todos";
 import type { Machine } from "../lib/types";
-import { cx, IconButton, useNow } from "../ui/atoms";
+import { Button, cx, IconButton, useNow } from "../ui/atoms";
 import { Icon } from "../ui/icons";
 import { OverviewArrangeButton, OverviewArranging } from "./extensions/ExtensionPlaces";
 import { OverviewBody, type OverviewSections } from "./OverviewBody";
@@ -64,6 +64,8 @@ function useRoutines(): Task[] | null {
 export function Home({ onToggleSidebar, onNewAgent }: { onToggleSidebar: () => void; onNewAgent?: () => void }) {
   const now = new Date(useNow(60_000));
   const machines = useScopedMachines();
+  const loaded = useStore((s) => s.loaded);
+  const noMachines = loaded && machines.length === 0;
   const todos = useScopedTodos();
   const agentSessions = useScopedAgentSessions();
   const taskRows = useStore((s) => s.taskRows);
@@ -158,6 +160,11 @@ export function Home({ onToggleSidebar, onNewAgent }: { onToggleSidebar: () => v
           <span>{t("notifications.entry_link")}</span>
         </a>
         <OverviewArrangeButton on={arranging} onClick={toggleArranging} />
+        {!noMachines && onNewAgent && (
+          <Button tone="secondary" icon="plus" onClick={onNewAgent}>
+            {t("home.new_agent")}
+          </Button>
+        )}
       </header>
       <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto flex max-w-6xl flex-col px-5 pt-2 pb-16 sm:px-10">
