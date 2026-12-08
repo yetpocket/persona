@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // Controlled panels supply explicit agent menu state, node actions and mark-seen handlers; default fallbacks stay pinned too.
 import { act } from "react";
-import { openAgentMore } from "../test/agent-menu";
+import "../test/agent-menu";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 import { AGENT_ARCHIVE_CLOSE_FEATURE, AGENT_ARCHIVES_FEATURE } from "../lib/agent-archives";
@@ -209,13 +209,13 @@ describe("AgentMenus controlled mode", () => {
     ));
     await flush();
     expect(menuLabels(0)).toEqual([
-      t("agentmenus.mark_seen"), t("agentmenus.rename"), t("agentmenus.pin"), t("sidebar.more"), t("agentmenus.close"),
-    ]);
-    openAgentMore();
-    expect(menuLabels(1)).toEqual([
+      t("agentmenus.mark_seen"), t("agentmenus.rename"), t("agentmenus.pin"),
       t("agentmenus.mute"), t("agentmenus.move_to_other_todo"), t("agentmenus.unlink"), t("agentmenus.hand_to_persona"),
-      t("agentmenus.open_in_split"), t("lib-node-actions.copy_session_id"), t("agentmenus.copy_folder"), t("agentmenus.copy_resume"), "Git", t("agentmenus.delete_chat"),
+      t("agentmenus.open_in_split"), t("lib-node-actions.copy_session_id"), t("agentmenus.copy_folder"), t("agentmenus.copy_resume"), "Git",
+      t("agentmenus.close"), t("agentmenus.delete_chat"),
     ]);
+    expect(menuLabels(0)).not.toContain(t("sidebar.more"));
+    expect(document.querySelectorAll("[role=menu]")).toHaveLength(1);
     await act(async () => { menuButton(t("agentmenus.mark_seen"))!.click(); });
     expect(mocks.markRowSeen).toHaveBeenCalledWith(s);
   });
@@ -227,9 +227,11 @@ describe("AgentMenus controlled mode", () => {
         onClose={vi.fn()} onRename={vi.fn()} onDelete={vi.fn()} onCloseAgent={vi.fn()} />,
     ));
     await flush();
-    expect(menuLabels(0)).toEqual([t("agentmenus.unpin"), t("sidebar.more"), t("agentmenus.delete_chat")]);
-    openAgentMore();
-    expect(menuLabels(1).sort()).toEqual([t("agentmenus.unmute"), t("agentmenus.hand_to_persona"), t("agentmenus.open_in_split"), t("lib-node-actions.copy_session_id")].sort());
+    expect(menuLabels(0)).toEqual([
+      t("agentmenus.unpin"), t("agentmenus.unmute"), t("agentmenus.hand_to_persona"),
+      t("agentmenus.open_in_split"), t("lib-node-actions.copy_session_id"), t("agentmenus.delete_chat"),
+    ]);
+    expect(document.querySelectorAll("[role=menu]")).toHaveLength(1);
     expectNoDefaultSingletons();
   });
 
@@ -263,7 +265,11 @@ describe("AgentMenus controlled mode", () => {
       await flush();
     };
     await show(busy);
-    expect(menuLabels(0)).toEqual([t("chat-chatview.interrupt"), t("agentmenus.rename"), t("agentmenus.pin"), t("sidebar.more"), t("agentmenus.close")]);
+    expect(menuLabels(0)).toEqual([
+      t("chat-chatview.interrupt"), t("agentmenus.rename"), t("agentmenus.pin"),
+      t("agentmenus.unmute"), t("agentmenus.hand_to_persona"), t("agentmenus.open_in_split"),
+      t("agentmenus.copy_folder"), t("agentmenus.close"),
+    ]);
     await act(async () => { menuButton(t("chat-chatview.interrupt"))!.click(); });
     expect(onInterrupt).toHaveBeenCalledExactlyOnceWith(busy);
     const unread = baseSession({ state: "unread" });
@@ -401,7 +407,6 @@ describe("AgentMenus controlled mode", () => {
 
     await mountRowMenu();
     expect(menuButton(t("agentmenus.pin"))).toBeTruthy();
-    openAgentMore();
     expect(menuButton(t("lib-node-actions.copy_session_id"))).toBeTruthy();
 
     await act(async () => { menuButton(t("agentmenus.hand_to_persona"))!.click(); });
@@ -446,7 +451,6 @@ describe("AgentMenus controlled mode", () => {
     };
 
     await renderMenu(sessionA);
-    openAgentMore();
     // First click arms inline confirmation for session A without executing.
     await act(async () => { menuButton("Purge scratch")!.click(); });
     expect(destructive).not.toHaveBeenCalled();
@@ -455,7 +459,6 @@ describe("AgentMenus controlled mode", () => {
     // Switching to session B while mounted clears confirmation so a single click cannot confirm session B.
     await renderMenu(sessionB);
     expect(menuButton("Confirm purge?")).toBeUndefined();
-    openAgentMore();
     expect(menuButton("Purge scratch")).toBeTruthy();
     await act(async () => { menuButton("Purge scratch")!.click(); });
     expect(destructive).not.toHaveBeenCalled();

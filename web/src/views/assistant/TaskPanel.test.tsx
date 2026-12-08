@@ -259,15 +259,14 @@ describe("Agent panel new-window destination", () => {
     await expectSessionWindow();
   });
 
-  it("keeps a single-Agent panel's window command first, with only one destructive action on top", async () => {
+  it("keeps a single-Agent panel's window command first, with all actions directly in the popup", async () => {
     const session: Session = { ...first, status: "idle", state: "idle" };
     await open({ kind: "agent", mid: session.machine_id, sid: session.session_id }, task(), [session]);
     await clickMore();
     const labels = () => [...document.querySelectorAll('[role="menuitem"]')].map((row) => row.querySelector("span")?.textContent);
-    const top = [t("assistant-taskpanel.open_in_new_window"), t("chat-chatview.rename"), t("chat-chatview.pin"), t("sidebar.more"), t("agentmenus.close")];
-    expect(labels()).toEqual(top);
-    await clickMenu(t("sidebar.more"));
-    expect(labels().slice(top.length)).toContain(t("chat-chatview.delete_chat"));
+    expect(labels().slice(0, 3)).toEqual([t("assistant-taskpanel.open_in_new_window"), t("chat-chatview.rename"), t("chat-chatview.pin")]);
+    expect(labels()).not.toContain(t("sidebar.more"));
+    expect(labels().slice(-2)).toEqual([t("agentmenus.close"), t("chat-chatview.delete_chat")]);
     expect(new Set(labels()).size).toBe(labels().length);
   });
 
