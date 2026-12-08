@@ -80,23 +80,26 @@ afterEach(() => {
 });
 
 describe("Machines", () => {
-  it("puts cards first and assistant resources last under Computers, the usage summary above them in every view", async () => {
+  it("puts cards first and assistant resources last, and keeps token usage and quotas off the Machines page", async () => {
     fake.machines = ["a", "b"].map(id => ({ id, name: id, online: true }));
     metricsReplies["/api/v1/metrics"] = [{
       machine_id: "a", online: true, points: [], usage: { today: { in: 12 }, per_minute: 2, recent: [] },
     }];
     act(() => root.render(<Machines onToggleSidebar={() => {}} />));
     await flush();
-    const views = [...host.querySelectorAll<HTMLButtonElement>('#resources-computers [role="radiogroup"] [role="radio"]')];
-    const summary = () => host.querySelector("[data-resources-summary]");
+    expect(host.querySelector("h1")?.textContent).toBe(t("machines.title"));
+    const views = [...host.querySelectorAll<HTMLButtonElement>('[role="radiogroup"] [role="radio"]')];
     const hint = t("machines.refresh_interval", { seconds: 10 });
     expect(views[0]?.textContent).toBe(t("machines.view_cards"));
     expect(views.at(-1)?.textContent).toBe(t("resources.assistant_resources"));
-    expect(summary()).not.toBeNull();
+    expect(host.querySelector("[data-resources-summary]")).toBeNull();
+    expect(host.querySelector("#resources-tokens")).toBeNull();
+    expect(host.querySelector("#resources-computers")).toBeNull();
+    expect(host.querySelector("#resources-quotas")).toBeNull();
     expect(host.textContent).toContain(hint);
     for (const view of views.slice(1)) {
       await act(async () => view.click());
-      expect(summary()).not.toBeNull();
+      expect(host.querySelector("[data-resources-summary]")).toBeNull();
       expect(host.textContent).not.toContain(hint);
     }
     await flush();

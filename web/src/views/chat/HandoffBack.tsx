@@ -23,6 +23,7 @@ const PAGE_NAMES: Partial<Record<Route["name"], string>> = {
   kb: "sidebar.nav_kb",
   machines: "sidebar.nav_machines",
   machine: "sidebar.nav_machines",
+  resources: "sidebar.nav_resources",
   settings: "sidebar.nav_settings",
 };
 

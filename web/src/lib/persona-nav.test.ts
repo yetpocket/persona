@@ -31,6 +31,8 @@ describe("Persona is the front door (#1239)", () => {
     expect(routePath({ name: "history", origin: "task" })).toBe("/history/task");
     expect(parse("/inbox/x")).toEqual({ name: "inbox", id: "x" });
     expect(parse("/machines/mac")).toEqual({ name: "machine", mid: "mac" });
+    expect(parse("/resources")).toEqual({ name: "resources" });
+    expect(href({ name: "resources" })).toBe("/resources");
   });
 
   it("lights Personal To-dos' row on its address while its module is not up, and no row for any other unknown address (#24893)", () => {
@@ -51,6 +53,7 @@ describe("Persona is the front door (#1239)", () => {
     expect(sidebarActiveKey({ name: "history", origin: "inbox" }, "main")).toBe("auto:inbox");
     expect(sidebarActiveKey({ name: "home" }, "main")).toBe("home");
     expect(sidebarActiveKey({ name: "machine", mid: "mac" }, "main")).toBe("machines");
+    expect(sidebarActiveKey({ name: "resources" }, "main")).toBe("resources");
     expect(sidebarActiveKey({ name: "session", mid: "mac", sid: "s" }, "main")).toBe("s:mac/s");
     expect(sidebarActiveKey({ name: "terminal" }, "main")).toBe("terminal");
     expect(sidebarActiveKey({ name: "terminal", mid: "mac", id: "pane:w1:p2" }, "main")).toBe("term:mac/pane:w1:p2");
@@ -94,7 +97,7 @@ describe("Persona is the front door (#1239)", () => {
 
   it("orders the pages under Persona like the app", () => {
     // the feature modules' pages (the health module's after Inbox) are placed by the sidebar (SidebarParts.tsx)
-    expect(NAV_PAGES).toEqual(["home", "inbox", "messages", "starred", "workspace-board", "todos", "tasks", "routines", "kb", "machines", "published", "terminal", "settings"]);
+    expect(NAV_PAGES).toEqual(["home", "inbox", "messages", "starred", "workspace-board", "todos", "tasks", "routines", "kb", "machines", "resources", "published", "terminal", "settings"]);
   });
 });
 

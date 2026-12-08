@@ -166,6 +166,7 @@ export function useNavPages() {
     routines: { k: "routines", to: { name: "routines" }, icon: "clock", label: t("sidebar.nav_routines"), short: t("sidebar.nav_routines_short") },
     kb: { k: "kb", to: { name: "kb" }, icon: "book", label: t("sidebar.nav_kb"), short: t("sidebar.nav_kb_short") },
     machines: { k: "machines", to: { name: "machines" }, icon: "machine", label: t("sidebar.nav_machines"), short: t("sidebar.nav_machines_short"), hint: total ? `${online}/${total}` : undefined, title: total ? t("sidebar.computers_online", { online, total, count: total }) : undefined },
+    resources: { k: "resources", to: { name: "resources" }, icon: "gauge", label: t("sidebar.nav_resources"), short: t("sidebar.nav_resources_short") },
     published: artifactsEnabled === true && { k: "published", to: { name: "published" }, icon: "web", label: t("sidebar.nav_published"), short: t("sidebar.nav_published_short") },
     terminal: false, // History belongs to Agents, not the general Pages grid (#10240).
     settings: { k: "settings", to: { name: "settings" }, icon: "gear", label: t("sidebar.nav_settings") },
@@ -186,7 +187,7 @@ export function useNavPages() {
           return tint({ k: key, to: pageRoute(u.extension, u.id), icon: navIcon(u.icon), ...(u.nav_icon_url ? { navIconUrl: u.nav_icon_url, manager: shown } : {}), label: u.title, badge: u.badge?.text || undefined, badgeTone: BADGE_TONE[toneOf(u.badge?.tone)], badgeLabel: u.badge?.text, title: u.badge?.text ? `${extensionTitle} · ${u.badge.text}` : extensionTitle, group: u.group }, colorOf(u.icon_color));
         })
       : []),
-    ...(page[k] ? [tint(page[k], k === "terminal" || k === "starred" || k === "published" ? undefined : BUILTIN_PAGE_COLORS[k])] : []),
+    ...(page[k] ? [tint(page[k], k === "terminal" || k === "starred" || k === "published" || k === "resources" ? undefined : BUILTIN_PAGE_COLORS[k])] : []),
     ...modulePages.filter((m) => m.after === k).map((m) => tint({ k: m.key, to: parse(m.path), icon: m.icon, label: m.label(), short: m.short?.(), ...(split && m.key === PERSONAL_TODOS_PAGE && { top: true }) }, m.color)),
   ]);
 

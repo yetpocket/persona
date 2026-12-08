@@ -33,7 +33,7 @@
   "launchers_failed": "ランチャーを読み込めませんでした：{error}",
   "no_launchers": "このコンピューターにはランチャーがありません",
   "sidebar": "サイドバー",
-  "machines": "リソース",
+  "machines": "マシン",
   "memory": "メモリ",
   "gpu": "グラフィックス プロセッサ",
   "gpu_index": "GPU {index}",

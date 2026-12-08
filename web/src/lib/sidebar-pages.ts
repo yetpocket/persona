@@ -26,12 +26,12 @@ export const TOP_PAGES: ReadonlySet<string> = new Set(["home", "inbox", "todos"]
 export const EXTENSION_CAP = 3;
 
 
-/** The pages this fork keeps in the list by default: Overview, Sessions and Terminal, Settings. Every other built-in
- *  page (Inbox, Machines, To-dos, Routines, the knowledge base, Messages, the workflow board, Health) waits under More
- *  until the user brings it back in Settings › General › Sidebar pages. It replaces upstream's `TOP_PAGES` as the
- *  default below; the user's own shown / hidden choices still win, and so does upstream's per-page mark (`top`: Tasks
- *  and Personal To-dos while they stand in To-dos' place, lib/todos-split.ts #24893). */
-export const KEPT_BY_DEFAULT: ReadonlySet<string> = new Set(["home", "terminal", "settings"]);
+/** The pages this fork keeps in the list by default: Overview, Machines, Sessions and Terminal, Settings. Every other
+ *  built-in page (Inbox, Resources, To-dos, Routines, the knowledge base, Messages, the workflow board, Health) waits
+ *  under More until the user brings it back in Settings › General › Sidebar pages. It replaces upstream's `TOP_PAGES`
+ *  as the default below; the user's own shown / hidden choices still win, and so does upstream's per-page mark (`top`:
+ *  Tasks and Personal To-dos while they stand in To-dos' place, lib/todos-split.ts #24893). */
+export const KEPT_BY_DEFAULT: ReadonlySet<string> = new Set(["home", "machines", "terminal", "settings"]);
 
 /** A group in the user's order: its id ("" Pages, "u:<id>" the user's own, else an extension's) and the title the user
  *  gave it (none: its own). */

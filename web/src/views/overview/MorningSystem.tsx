@@ -158,7 +158,7 @@ export function Tokens() {
   const change = average > 0 ? Math.round(((last - average) / average) * 100) : 0;
   return (
     <section>
-      <Rule title={t("overview-morning.tokens")} link={{ to: { name: "machines" }, label: t("overview-morning.usage") }} />
+      <Rule title={t("overview-morning.tokens")} link={{ to: { name: "resources" }, label: t("overview-morning.usage") }} />
       {days && (
         <>
           <div className="mb-2.5 flex flex-wrap items-baseline gap-x-2.5">

@@ -62,7 +62,7 @@ afterEach(() => {
 
 describe("更多 in the sidebar", () => {
   it("is not there while every page is in the list", async () => {
-    for (const k of ["inbox", "todos", "routines", "kb", "machines", "settings"]) setPageShown(k, true);
+    for (const k of ["inbox", "todos", "routines", "kb", "machines", "resources", "settings"]) setPageShown(k, true);
     act(() => root.render(<Sidebar route={{ name: "home" }} onSearch={() => {}} onNewAgent={() => {}} />));
     await flush();
     expect(moreButton()).toBeUndefined();
@@ -87,7 +87,7 @@ describe("更多 in the sidebar", () => {
     expect(pageLinks()).not.toContain("待办");
     act(() => more.click());
     expect(more.getAttribute("aria-expanded")).toBe("true");
-    // Settings is in this fork's kept set, so it is not among them
+    // Machines and Settings are in this fork's kept set, so they are not among them
     expect(moreRows()).toEqual(["收件箱", "待办", "定时任务", "知识库", "资源"]);
     expect(localStorage.getItem("fold:pages:more")).toBe("0");
     // the head's assistant menu lists no pages, only its own Settings row
@@ -178,18 +178,18 @@ describe("设置 › 通用 › 侧栏", () => {
   const rowText = (key: string) => host.querySelector<HTMLLIElement>(`li[data-page="${key}"]`)?.textContent ?? "";
   const topPageLinks = () => [...host.querySelectorAll<HTMLAnchorElement>("[data-page-list] a")].filter((a) => !a.closest("[data-page-group]")).map((a) => a.textContent?.trim() ?? "");
 
-  it("matches this fork's sidebar defaults: Overview and Settings on, the daily pages tucked (not locked), and toggling stays 100% in sync", async () => {
+  it("matches this fork's sidebar defaults: Overview, Machines and Settings on, the daily pages tucked (not locked), and toggling stays 100% in sync", async () => {
     act(() => root.render(<><Sidebar route={{ name: "home" }} onSearch={() => {}} onNewAgent={() => {}} /><SidebarPagesGroup /></>));
     await flush();
-    // this fork keeps only Overview and Settings in the list by default; both are on and drawn at the top
-    for (const [label, key] of [["总览", "home"], ["设置", "settings"]] as const) {
+    // this fork keeps Overview, Machines and Settings in the list by default; all three are on and drawn at the top
+    for (const [label, key] of [["总览", "home"], ["机器", "machines"], ["设置", "settings"]] as const) {
       expect(sw(label).getAttribute("aria-checked"), label).toBe("true");
       expect(rowText(key), label).toContain("显示在侧边栏");
     }
-    expect(topPageLinks()).toEqual(["总览", "设置"]);
+    expect(topPageLinks()).toEqual(["总览", "机器", "设置"]);
 
-    // the daily pages wait under More by default and appear switched off in Settings (never locked)
-    for (const [label, key] of [["收件箱", "inbox"], ["待办", "todos"], ["定时任务", "routines"], ["知识库", "kb"], ["资源", "machines"]] as const) {
+    // the daily pages and Resources wait under More by default and appear switched off in Settings (never locked)
+    for (const [label, key] of [["收件箱", "inbox"], ["待办", "todos"], ["定时任务", "routines"], ["知识库", "kb"], ["资源", "resources"]] as const) {
       expect(sw(label).getAttribute("aria-checked"), label).toBe("false");
       expect(sw(label).disabled, label).toBe(false);
       expect(rowText(key), label).toContain("位于「更多」中");
@@ -203,14 +203,14 @@ describe("设置 › 通用 › 侧栏", () => {
     await flush();
     expect(sw("知识库").getAttribute("aria-checked")).toBe("true");
     expect(rowText("kb")).toContain("显示在侧边栏");
-    expect(topPageLinks()).toEqual(["总览", "知识库", "设置"]);
+    expect(topPageLinks()).toEqual(["总览", "知识库", "机器", "设置"]);
 
     // turning Settings off returns it to More, while Settings stays reachable in More and in the head assistant menu
     act(() => sw("设置").click());
     await flush();
     expect(sw("设置").getAttribute("aria-checked")).toBe("false");
     expect(rowText("settings")).toContain("位于「更多」中");
-    expect(topPageLinks()).toEqual(["总览", "知识库"]);
+    expect(topPageLinks()).toEqual(["总览", "知识库", "机器"]);
     act(() => moreButton()!.click());
     await flush();
     expect(moreRows()).toContain("设置");
@@ -218,7 +218,7 @@ describe("设置 › 通用 › 侧栏", () => {
   });
 
   it("keeps 设置 reachable via More, the rail's More menu, and the assistant menu even when every page is switched off", async () => {
-    for (const k of ["home", "inbox", "todos", "routines", "kb", "machines", "settings"]) setPageShown(k, false);
+    for (const k of ["home", "inbox", "todos", "routines", "kb", "machines", "resources", "settings"]) setPageShown(k, false);
     act(() => root.render(<Sidebar route={{ name: "home" }} onSearch={() => {}} onNewAgent={() => {}} />));
     await flush();
     expect(topPageLinks()).toEqual([]);

@@ -70,18 +70,18 @@ afterEach(() => {
 describe("dragging a page in the sidebar", () => {
   it("moves a page from More onto the top, beside the page it is dropped on, in one change", async () => {
     await render();
-    expect(topKeys()).toEqual(["home", "inbox", "todos"]);
+    expect(topKeys()).toEqual(["home", "machines", "settings"]);
     expect(moreKeys()).toContain("kb");
     const puts = navigationPuts().length;
 
     drag("dragstart", rowOf("kb"));
-    drag("dragover", rowOf("inbox"), 0);
-    expect(rowOf("inbox").querySelector("[data-page-drop-line]")).not.toBeNull();
-    drag("drop", rowOf("inbox"), 0);
+    drag("dragover", rowOf("machines"), 0);
+    expect(rowOf("machines").querySelector("[data-page-drop-line]")).not.toBeNull();
+    drag("drop", rowOf("machines"), 0);
     drag("dragend", rowOf("kb"));
     await flush();
 
-    expect(topKeys()).toEqual(["home", "kb", "inbox", "todos"]);
+    expect(topKeys()).toEqual(["home", "kb", "machines", "settings"]);
     expect(moreKeys()).not.toContain("kb");
     expect(list().querySelector("[data-page-drop-line]")).toBeNull();
     expect(navigationPuts().length - puts).toBe(1);
@@ -90,10 +90,10 @@ describe("dragging a page in the sidebar", () => {
   it("reorders within a group, after the page when dropped on its lower half", async () => {
     await render();
     drag("dragstart", rowOf("home"));
-    drag("dragover", rowOf("todos"), 1);
-    drag("drop", rowOf("todos"), 1);
+    drag("dragover", rowOf("settings"), 1);
+    drag("drop", rowOf("settings"), 1);
     await flush();
-    expect(topKeys()).toEqual(["inbox", "todos", "home"]);
+    expect(topKeys()).toEqual(["machines", "settings", "home"]);
     // a reorder keeps the page's own choices: nothing switched on or off
     expect(getSidebarPrefs().shown).toEqual([]);
     expect(getSidebarPrefs().hidden).toEqual([]);
@@ -102,24 +102,24 @@ describe("dragging a page in the sidebar", () => {
   it("puts a page dropped on More's heading first under More", async () => {
     await render();
     const heading = list().querySelector<HTMLElement>('[data-page-group="more"] > button')!;
-    drag("dragstart", rowOf("inbox"));
+    drag("dragstart", rowOf("machines"));
     drag("dragover", heading);
     expect(heading.querySelector("[data-page-drop-line]")).not.toBeNull();
     drag("drop", heading);
     await flush();
-    expect(topKeys()).toEqual(["home", "todos"]);
-    expect(moreKeys()[0]).toBe("inbox");
-    expect(getSidebarPrefs().hidden).toEqual(["inbox"]);
+    expect(topKeys()).toEqual(["home", "settings"]);
+    expect(moreKeys()[0]).toBe("machines");
+    expect(getSidebarPrefs().hidden).toEqual(["machines"]);
   });
 
   it("lands nothing when the page is dropped where it already is", async () => {
     await render();
     const puts = navigationPuts().length;
-    drag("dragstart", rowOf("inbox"));
-    drag("dragover", rowOf("inbox"));
-    drag("drop", rowOf("inbox"));
+    drag("dragstart", rowOf("machines"));
+    drag("dragover", rowOf("machines"));
+    drag("drop", rowOf("machines"));
     await flush();
-    expect(topKeys()).toEqual(["home", "inbox", "todos"]);
+    expect(topKeys()).toEqual(["home", "machines", "settings"]);
     expect(navigationPuts().length).toBe(puts);
   });
 });
@@ -137,27 +137,27 @@ describe("the page's menu", () => {
     expect(menuItem("下移")?.hasAttribute("disabled")).toBe(false);
     act(() => menuItem("下移")!.click());
     await flush();
-    expect(topKeys()).toEqual(["inbox", "home", "todos"]);
+    expect(topKeys()).toEqual(["machines", "home", "settings"]);
 
     await openMenu("home");
     act(() => menuItem("上移")!.click());
     await flush();
-    expect(topKeys()).toEqual(["home", "inbox", "todos"]);
+    expect(topKeys()).toEqual(["home", "machines", "settings"]);
   });
 
   it("offers Reset only once the pages are arranged, and Reset brings the default back", async () => {
     await render();
-    await openMenu("inbox");
+    await openMenu("machines");
     expect(menuItem("恢复默认排列")).toBeUndefined();
     act(() => void window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
     await flush();
 
-    act(() => setPageOrder(["todos", "home", "inbox"]));
+    act(() => setPageOrder(["settings", "home", "machines"]));
     await flush();
-    expect(topKeys()).toEqual(["todos", "home", "inbox"]);
-    await openMenu("inbox");
+    expect(topKeys()).toEqual(["settings", "home", "machines"]);
+    await openMenu("machines");
     act(() => menuItem("恢复默认排列")!.click());
     await flush();
-    expect(topKeys()).toEqual(["home", "inbox", "todos"]);
+    expect(topKeys()).toEqual(["home", "machines", "settings"]);
   });
 });

@@ -53,12 +53,12 @@ describe("inList", () => {
     expect(keys(arrangePages(all.filter((p) => !p.k.includes("pg_")), { ...NONE, shown: ["p:-pages/index"] }).shown)).toEqual(["home", ext[0], ext[1], "p:-pages/index", "settings"]);
   });
   it("lists KEPT_BY_DEFAULT and grouped extension pages up to EXTENSION_CAP; the other built-ins, Settings, and ungrouped extensions wait under 更多", () => {
-    // this fork keeps Overview, Sessions and Terminal and Settings; Inbox, To-dos and the rest wait under More
-    expect([...KEPT_BY_DEFAULT]).toEqual(["home", "terminal", "settings"]);
+    // this fork keeps Overview, Machines, Sessions and Terminal and Settings; Inbox, To-dos, Resources and the rest wait under More
+    expect([...KEPT_BY_DEFAULT]).toEqual(["home", "machines", "terminal", "settings"]);
     const grouped = Array.from({ length: EXTENSION_CAP + 2 }, (_, i) => ({ k: `p:e${i}/page`, group: WORK }));
-    const listed = inList([{ k: "home" }, { k: "terminal" }, { k: "inbox" }, { k: "todos" }, { k: "routines" }, { k: "kb" }, { k: "machines" }, { k: "p:plain/page" }, ...grouped, { k: "settings" }], NONE);
-    expect(listed.has("home") && listed.has("terminal") && listed.has("settings")).toBe(true);
-    for (const k of ["inbox", "todos", "routines", "kb", "machines", "p:plain/page"]) expect(listed.has(k), k).toBe(false);
+    const listed = inList([{ k: "home" }, { k: "machines" }, { k: "resources" }, { k: "terminal" }, { k: "inbox" }, { k: "todos" }, { k: "routines" }, { k: "kb" }, { k: "p:plain/page" }, ...grouped, { k: "settings" }], NONE);
+    expect(listed.has("home") && listed.has("machines") && listed.has("terminal") && listed.has("settings")).toBe(true);
+    for (const k of ["inbox", "todos", "routines", "kb", "resources", "p:plain/page"]) expect(listed.has(k), k).toBe(false);
     // upstream's per-page mark still wins over this fork's narrower set: Tasks and Personal To-dos in To-dos' place (#24893)
     const split = inList([{ k: "home" }, { k: "inbox" }, { k: "tasks", top: true }, { k: "personal-todos", top: true }, { k: "routines" }], NONE);
     expect([...split]).toEqual(["home", "tasks", "personal-todos"]);

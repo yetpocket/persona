@@ -1,14 +1,12 @@
-// The Resources page's first screen (#21789; the Machines page renamed, docs/web/web.md "Resources"): three cards that
-// say at a glance how much is being used. Today's tokens: so far, the day's projection and today against a usual day at
-// this time of day (the hub's `pace` on GET /api/v1/usage/hours, #21788; without it, today's tokens alone), drawn as a
-// curve of today so far, dashed on to the projection, over the usual day's. Computers: CPU (weighted by cores) and
-// memory (used of total) across the online computers this assistant has, with only the exceptions under them (busy or
-// offline; a press opens that computer). Subscription quotas: each account's windows left, in their tones, a reset time
-// only on the ones running low (below the alert level). Each card's title goes to its section below. In the Machines page's chunk; its styles are
-// in ResourcesSummary.css (utility classes new to the app would land on every first screen).
+// The Resources page's first screen (#21789, docs/web/web.md "Resources"): two cards that say at a glance how much is
+// being used. Today's tokens: so far, the day's projection and today against a usual day at this time of day (the hub's
+// `pace` on GET /api/v1/usage/hours, #21788; without it, today's tokens alone), drawn as a curve of today so far,
+// dashed on to the projection, over the usual day's. Subscription quotas: each account's windows left, in their tones,
+// a reset time only on the ones running low (below the alert level). Each card's title goes to its section below. In
+// the Resources page's chunk; its styles are in ResourcesSummary.css (utility classes new to the app would land on
+// every first screen).
 import { useEffect, useMemo, useState } from "react";
 import { formatNumber, t } from "../../i18n";
-import { level, memPercent, usedOfTotal, type Level } from "../../lib/machine-detail";
 import { useUsageAlertAt } from "../../lib/sidebar-usage";
 import { addTokens, formatTokens, hitRate, totalTokens, type UsageTokens } from "../../lib/tokens";
 import type { Machine, MachineMetrics } from "../../lib/types";
@@ -29,37 +27,32 @@ import {
 } from "../../lib/usage-windows";
 import { useWidth } from "../../lib/use-width";
 import { documentPage, visiblePoll } from "../../lib/visible-poll";
-import { GaugeFace } from "../../ui/GaugeFace";
 import "./ResourcesSummary.css";
 
 /** The sections below the cards, each card's title going to its own. */
-export type ResourcesSection = "tokens" | "computers" | "quotas";
+export type ResourcesSection = "tokens" | "quotas";
 
-const positive = (v: number | undefined) => (v !== undefined && Number.isFinite(v) && v > 0 ? v : undefined);
-const known = (v: number | undefined) => (v !== undefined && Number.isFinite(v) ? v : undefined);
 /** How many accounts the quota card lists before it says how many more there are. */
 const QUOTA_ACCOUNTS = 4;
 
-export function ResourcesSummary({ machines, metrics, onSection, onMachine }: {
+export function ResourcesSummary({ machines, metrics, onSection }: {
   machines: Machine[];
   metrics?: MachineMetrics[];
   onSection: (s: ResourcesSection) => void;
-  onMachine: (id: string) => void;
 }) {
   const accounts = useQuotaAccounts();
   return (
     <div className="rs-cards" data-resources-summary data-quotas={accounts.length > 0 || undefined}>
       <TodayCard machines={machines} metrics={metrics} onSection={onSection} />
-      {machines.length > 0 && <ComputersCard machines={machines} metrics={metrics} onSection={onSection} onMachine={onMachine} />}
       {accounts.length > 0 && <QuotaCard accounts={accounts} onSection={onSection} />}
     </div>
   );
 }
 
-function CardTitle({ title, section, onSection, end }: { title: string; section: ResourcesSection; onSection: (s: ResourcesSection) => void; end?: React.ReactNode }) {
+function CardTitle({ id, title, section, onSection, end }: { id?: string; title: string; section: ResourcesSection; onSection: (s: ResourcesSection) => void; end?: React.ReactNode }) {
   return (
     <div className="rs-head">
-      <button type="button" className="rs-title" onClick={() => onSection(section)}>{title}</button>
+      <button type="button" id={id} className="rs-title" onClick={() => onSection(section)}>{title}</button>
       {end}
     </div>
   );
@@ -229,105 +222,6 @@ function TodayChart({ hours, today, used }: { hours: UsageHours; today: UsageHou
   );
 }
 
-// ---------- Computers ----------
-
-interface Exception {
-  id: string;
-  name: string;
-  detail: string;
-  level: Level | "offline";
-}
-
-/** The online computers' CPU (each weighted by its cores) and memory (used of total, together), and the computers to
- *  look at: busy ones (CPU ≥ 75 / 90 %, memory ≥ 80 / 90 %, the cards' levels) and offline ones. */
-export function fleetOf(machines: Machine[], metrics?: MachineMetrics[]) {
-  let cpuSum = 0,
-    cores = 0,
-    memUsed = 0,
-    memTotal = 0,
-    counted = 0;
-  const exceptions: Exception[] = [];
-  for (const m of machines) {
-    if (!m.online) {
-      exceptions.push({ id: m.id, name: m.name, detail: "", level: "offline" });
-      continue;
-    }
-    const x = metrics?.find((v) => v.machine_id === m.id);
-    if (!x || x.online === false) continue;
-    const cpu = known(x.latest?.cpu);
-    const c = positive(x.system?.cores) ?? positive(m.system?.cores) ?? 1;
-    const total = positive(x.latest?.mem_total) ?? positive(x.system?.memory) ?? positive(m.system?.memory);
-    const used = known(x.latest?.mem_used);
-    const mem = memPercent(used, total);
-    if (cpu !== undefined) {
-      cpuSum += cpu * c;
-      cores += c;
-      counted++;
-    }
-    if (used !== undefined && total !== undefined) {
-      memUsed += used;
-      memTotal += total;
-    }
-    const cl = level(cpu, 75, 90),
-      ml = level(mem, 80, 90);
-    if (cl !== "normal" || ml !== "normal") {
-      const parts = [cl !== "normal" ? `CPU ${Math.round(cpu!)}%` : "", ml !== "normal" ? `${t("machines.memory")} ${Math.round(mem!)}%` : ""].filter(Boolean);
-      exceptions.push({ id: m.id, name: m.name, detail: parts.join(" · "), level: cl === "critical" || ml === "critical" ? "critical" : "warning" });
-    }
-  }
-  exceptions.sort((a, b) => rank(a.level) - rank(b.level));
-  return {
-    online: machines.filter((m) => m.online).length,
-    total: machines.length,
-    cpu: counted ? cpuSum / cores : undefined,
-    cores: counted ? cores : undefined,
-    mem: memTotal > 0 ? (memUsed / memTotal) * 100 : undefined,
-    memUsed: memTotal > 0 ? memUsed : undefined,
-    memTotal: memTotal > 0 ? memTotal : undefined,
-    exceptions,
-  };
-}
-const rank = (l: Exception["level"]) => (l === "critical" ? 0 : l === "warning" ? 1 : 2);
-const LEVEL_COLOR: Record<Exception["level"], string> = { critical: "var(--red)", warning: "var(--orange)", offline: "var(--ink-3)", normal: "var(--ink-3)" };
-
-function ComputersCard({ machines, metrics, onSection, onMachine }: { machines: Machine[]; metrics?: MachineMetrics[]; onSection: (s: ResourcesSection) => void; onMachine: (id: string) => void }) {
-  const f = fleetOf(machines, metrics);
-  const ring = (v: number | undefined, warn: number, crit: number, normal: string) => {
-    const l = level(v, warn, crit);
-    return l === "critical" ? "var(--red)" : l === "warning" ? "var(--orange)" : normal;
-  };
-  return (
-    <section className="rs-card rs-computers" aria-labelledby="rs-computers-title">
-      <div className="rs-head">
-        <button type="button" id="rs-computers-title" className="rs-title" onClick={() => onSection("computers")}>{t("machines.res_computers")}</button>
-        <span className="rs-meta" data-rs-online>{t("machines.res_online", { online: f.online, total: f.total })}</span>
-      </div>
-      {f.cpu !== undefined || f.mem !== undefined ? (
-        <div className="rs-rings">
-          <GaugeFace compact percent={Math.round(Math.min(100, f.cpu ?? 0))} color={ring(f.cpu, 75, 90, "var(--accent)")} track="var(--field)" centre={f.cpu === undefined ? "—" : `${Math.round(f.cpu)}%`} title="CPU" subtitle={f.cores ? t("machines.res_cores", { count: f.cores }) : undefined} />
-          <GaugeFace compact percent={Math.round(Math.min(100, f.mem ?? 0))} color={ring(f.mem, 80, 90, "var(--green)")} track="var(--field)" centre={f.mem === undefined ? "—" : `${Math.round(f.mem)}%`} title={t("machines.memory")} subtitle={f.memUsed !== undefined ? usedOfTotal(f.memUsed, f.memTotal) : undefined} />
-        </div>
-      ) : (
-        <p className="rs-empty">{t("machines.res_no_numbers")}</p>
-      )}
-      {f.exceptions.length > 0 && (
-        <div className="rs-flags">
-          {f.exceptions.map((e) => (
-            <button key={e.id} type="button" className="rs-flag" onClick={() => onMachine(e.id)} data-rs-exception={e.level}>
-              <i aria-hidden style={{ background: LEVEL_COLOR[e.level] }} />
-              <span className={e.level === "offline" ? "text-ink-3" : "text-ink"}>{e.name}</span>
-              {e.detail && <span className="rs-meta">{e.detail}</span>}
-              <span className="rs-flag-end" style={{ color: LEVEL_COLOR[e.level] }}>
-                {t(e.level === "offline" ? "machines.res_offline" : e.level === "critical" ? "machines.res_busy" : "machines.res_high")}
-              </span>
-            </button>
-          ))}
-        </div>
-      )}
-    </section>
-  );
-}
-
 // ---------- Subscription quotas ----------
 
 /** The accounts with windows or a balance, as the quota popover has them, the tightest first. */
@@ -363,7 +257,7 @@ function QuotaCard({ accounts, onSection }: { accounts: UsageAccount[]; onSectio
   const shown = accounts.slice(0, QUOTA_ACCOUNTS);
   return (
     <section className="rs-card rs-quotas" aria-labelledby="rs-quotas-title">
-      <CardTitle title={t("machines.res_quotas")} section="quotas" onSection={onSection} end={<span className="rs-meta">{t("machines.res_left")}</span>} />
+      <CardTitle id="rs-quotas-title" title={t("machines.res_quotas")} section="quotas" onSection={onSection} end={<span className="rs-meta">{t("machines.res_left")}</span>} />
       <div className="rs-accounts">
         {shown.map((a) => (
           <div key={a.id} className="rs-account" data-rs-account={a.id}>

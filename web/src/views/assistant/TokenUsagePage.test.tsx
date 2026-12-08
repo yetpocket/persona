@@ -200,7 +200,7 @@ describe("the calendar card's line", () => {
     const line = host.querySelector<HTMLButtonElement>("[data-token-calendar-line]")!;
     expect(line.hasAttribute("aria-haspopup")).toBe(false);
     await act(async () => line.click());
-    expect(location.pathname).toBe("/machines");
+    expect(location.pathname).toBe("/resources");
     expect(history.state?.resourcesSection).toBe("tokens");
     expect(document.querySelector("[role=dialog]")).toBeNull();
   });

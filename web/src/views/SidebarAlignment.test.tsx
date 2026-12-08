@@ -99,18 +99,19 @@ describe("sidebar alignment (#14892)", () => {
     expect(more).not.toBeNull();
     expect(more.textContent?.trim()).toBe(t("sidebar.more_pages"));
     expect(more.textContent).not.toMatch(/\d/);
-    // inbox + todos (explicitly hidden) and routines + kb + machines (tucked by default; Settings is in this fork's
-    // kept set and stays in the list)
+    // inbox + todos (explicitly hidden) and routines + kb + resources (tucked by default; Machines and Settings are in
+    // this fork's kept set and stay in the list)
     expect(more.getAttribute("aria-label")).toBe(t("sidebar.more_pages_count", { count: 5 }));
     expect(more.querySelectorAll("svg").length).toBe(1);
+    expect(grid.querySelector('a[href="/machines"]')).not.toBeNull();
     expect(grid.querySelector('a[href="/inbox"]')).toBeNull();
     expect(grid.querySelector('a[href="/todos"]')).toBeNull();
     // it opens a menu of what it holds
     act(() => more.click());
     expect(more.getAttribute("aria-expanded")).toBe("true");
     const items = [...document.querySelectorAll('[role="menu"] [role="menuitem"]')].map((el) => el.textContent);
-    // Settings is in this fork's kept set and stays in the grid, so More holds the others
-    expect(items).toEqual(expect.arrayContaining([t("sidebar.nav_inbox"), t("sidebar.nav_todos"), t("sidebar.nav_kb"), t("sidebar.nav_routines"), t("sidebar.nav_machines")]));
+    // Machines and Settings are in this fork's kept set and stay in the grid, so More holds the others
+    expect(items).toEqual(expect.arrayContaining([t("sidebar.nav_inbox"), t("sidebar.nav_todos"), t("sidebar.nav_kb"), t("sidebar.nav_routines"), t("sidebar.nav_resources")]));
     act(() => void window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
     await flush();
 

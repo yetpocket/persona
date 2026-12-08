@@ -57,6 +57,7 @@ export type Route =
   | { name: "kb"; kind?: string; id?: string }
   | { name: "machines" }
   | ({ name: "machine"; mid: string } & MachineLocation)
+  | { name: "resources" }
   // one space of a machine by its name (lib/space-page.ts): its agents, the todos it hangs on, what can be done to it
   | { name: "space"; mid: string; space: string; workspace?: string }
   // the terminal browser (docs/integrations/terminal.md "Standalone terminal"): every pane of every machine; `id` is the terminal opened (an agent
@@ -193,6 +194,7 @@ export function parse(path: string, search = "", hash = ""): Route {
     const view = machineLocation(p, search);
     return view ? { name: "machine", mid: p[1], ...view } : notFound(path, search);
   }
+  if (p[0] === "resources" && !p[1]) return { name: "resources" };
   if (p[0] === "terminal") {
     const list = new URLSearchParams(search).get("view");
     const shown = list === "sessions" || list === "terminals" ? { view: list as "sessions" | "terminals" } : {};
@@ -313,6 +315,8 @@ export function routePath(r: Route): string {
       return "/machines";
     case "machine":
       return machinePath(r.mid, r);
+    case "resources":
+      return "/resources";
     case "space":
       return `/space/${encodeURIComponent(r.mid)}/${encodeURIComponent(r.space)}` + (r.workspace ? "?" + new URLSearchParams({ workspace: r.workspace }) : "");
     case "terminal": {

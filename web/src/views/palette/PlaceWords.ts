@@ -15,7 +15,8 @@ const PLACE_WORDS: Record<string, string> = {
   routines: "routines schedule cron followup 定时 跟进", // i18n-ignore
   kb: "knowledge kb people projects docs 知识库 项目 文档 会议", // i18n-ignore
   meetings: "meetings meeting start record recording minutes 会议 开会 开始会议 录会议 录音 纪要 会議 録音 議事録", // i18n-ignore
-  machines: "resources machines monitor computers cpu memory tokens usage quota subscription 资源 机器 电脑 监控 内存 用量 额度 订阅", // i18n-ignore
+  machines: "machines monitor computers cpu memory 机器 电脑 监控 内存", // i18n-ignore
+  resources: "resources tokens usage quota subscription 资源 用量 额度 订阅", // i18n-ignore
   terminal: "terminal shell 终端", // i18n-ignore
   terminals: "terminals terminal shell 终端", // i18n-ignore
   shell: "terminal shell console command line 终端 命令行 ターミナル シェル", // i18n-ignore
@@ -37,6 +38,7 @@ export function placeWords(key: string): string {
     kb: t("palette.words_kb"),
     meetings: t("palette.words_meetings"),
     machines: t("palette.words_machines"),
+    resources: t("palette.words_resources"),
     terminal: t("palette.words_terminal"),
     terminals: t("palette.words_terminal"),
     shell: t("palette.words_terminal"),

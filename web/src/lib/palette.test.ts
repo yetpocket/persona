@@ -286,6 +286,7 @@ describe("⌘K's 收件箱 and 前往 (the Mac's quick open)", () => {
   const places: PlaceInput[] = [
     { key: "inbox", title: "收件箱", icon: "inbox", to: { name: "inbox" }, words: "inbox mail lark 邮件 飞书" },
     { key: "machines", title: "机器", icon: "machine", to: { name: "machines" }, words: "machines cpu 内存" },
+    { key: "resources", title: "资源", icon: "gauge", to: { name: "resources" }, words: "resources tokens quota 用量 额度" },
     { key: "settings", title: "设置", icon: "gear", to: { name: "settings" }, words: "settings preferences" },
   ];
 
@@ -294,7 +295,8 @@ describe("⌘K's 收件箱 and 前往 (the Mac's quick open)", () => {
     expect(placeHits(places, "mail").map((h) => h.key)).toEqual(["p:inbox"]);
     expect(placeHits(places, "飞书").map((h) => h.key)).toEqual(["p:inbox"]);
     expect(placeHits(places, "CPU").map((h) => h.key)).toEqual(["p:machines"]);
-    expect(placeHits(places, "").length).toBe(3);
+    expect(placeHits(places, "quota").map((h) => h.key)).toEqual(["p:resources"]);
+    expect(placeHits(places, "").length).toBe(4);
     expect(placeHits(places, "nothing")).toEqual([]);
   });
 
