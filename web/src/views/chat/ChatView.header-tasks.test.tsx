@@ -74,22 +74,20 @@ afterEach(() => {
 
 describe("the single-Agent header menu", () => {
   const labels = () => menuRows().map((row) => row.querySelector("span")?.textContent);
-  it.each(["en", "zh-Hans", "ja"])("offers each action once, with Close last and Delete under More (%s)", async (lang) => {
+  it.each(["en", "zh-Hans", "ja"])("offers each action once directly in the popup, with Close and Delete last (%s)", async (lang) => {
     await initI18n(lang);
     media.phone = true;
     const onView = vi.fn();
     const session: Session = { ...agent, status: "done", state: "unread" };
     act(() => root.render(<Header session={session} title={agent.title} machineName="Test" siblings={[]} onInterrupt={() => {}} view="term" onView={onView} />));
     await openHeaderMenu();
-    const top = [t("agentmenus.back_to_chat"), t("agentmenus.mark_seen"), t("chat-chatview.rename"), t("chat-chatview.pin"), t("sidebar.more"), t("agentmenus.close")];
-    expect(labels()).toEqual(top);
-    openAgentMore();
-    const children = labels().slice(top.length);
-    expect(children).toEqual([
+    expect(labels()).toEqual([
+      t("agentmenus.back_to_chat"), t("agentmenus.mark_seen"), t("chat-chatview.rename"), t("chat-chatview.pin"),
       t("chat-chatview.files"), "Git", t("chat-chatview.mute"), t("chat-chatview.link_todo"), t("chat-chatview.share"),
       t("chat-chatview.export"), t("chat-chatview.session_info"), t("chat-chatview.copy_session_id"),
-      t("chat-chatview.copy_folder"), t("chat-chatview.copy_resume_command"), t("chat-chatview.delete_chat"),
+      t("chat-chatview.copy_folder"), t("chat-chatview.copy_resume_command"), t("agentmenus.close"), t("chat-chatview.delete_chat"),
     ]);
+    expect(labels()).not.toContain(t("sidebar.more"));
     expect(new Set(labels()).size).toBe(labels().length);
     act(() => menuRows()[0].click());
     expect(onView).toHaveBeenCalledExactlyOnceWith("chat");
@@ -104,7 +102,9 @@ describe("the single-Agent header menu", () => {
       root.render(<Header session={session} title={agent.title} machineName="Test" siblings={[]} onInterrupt={onInterrupt} />);
     });
     await openHeaderMenu();
-    expect(labels()).toEqual([t("agentmenus.back_to_chat"), t("chat-chatview.interrupt"), t("chat-chatview.rename"), t("chat-chatview.pin"), t("sidebar.more"), t("agentmenus.close")]);
+    expect(labels().slice(0, 4)).toEqual([t("agentmenus.back_to_chat"), t("chat-chatview.interrupt"), t("chat-chatview.rename"), t("chat-chatview.pin")]);
+    expect(labels()).not.toContain(t("sidebar.more"));
+    expect(labels().at(-1)).toBe(t("agentmenus.close"));
     act(() => menuRows()[0].click());
     expect(getPanel()).toBeNull();
     await openHeaderMenu();
@@ -136,8 +136,9 @@ describe("the single-Agent header menu", () => {
     const session: Session = { ...agent, cwd: "", state: "offline", status: "offline", capabilities: { read: true, rename: false } };
     act(() => root.render(<Header session={session} title={agent.title} machineName="Test" siblings={[]} onInterrupt={() => {}} />));
     await openHeaderMenu();
-    expect(labels()).toEqual([t("chat-chatview.pin"), t("sidebar.more"), t("chat-chatview.delete_chat")]);
-    openAgentMore();
+    expect(labels()[0]).toBe(t("chat-chatview.pin"));
+    expect(labels().at(-1)).toBe(t("chat-chatview.delete_chat"));
+    expect(labels()).not.toContain(t("sidebar.more"));
     expect(labels()).not.toContain(t("chat-chatview.copy_folder"));
     expect(labels()).not.toContain(t("chat-chatview.files"));
     expect(labels()).not.toContain(t("chat-chatview.rename"));

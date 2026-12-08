@@ -6,8 +6,8 @@ import type { Session } from "../lib/types";
 import type { ArchiveCloseActions, NoticeTone } from "./AgentMenus";
 import type { MenuItem } from "../ui/menu-model";
 
-// DESIGN_SYSTEM §3.4: both Web entry points lay out the actions they actually offer.
-// Keep Web-specific session actions in their original order within their section.
+// Both Web single-Agent entry points lay out the actions they actually offer directly in the
+// popup without folding secondary actions behind a "More" submenu.
 export function groupAgentMenu(items: MenuItem[], paneItems: MenuItem[] = []): MenuItem[] {
   const remaining = new Map(items.map((item) => [item.key, item]));
   const take = (...keys: string[]) => keys.flatMap((key) => {
@@ -17,23 +17,20 @@ export function groupAgentMenu(items: MenuItem[], paneItems: MenuItem[] = []): M
   });
 
   const top = take("back-to-chat", "stop", "seen", "rename", "pin");
-  const last = take(remaining.has("close") ? "close" : "delete");
+  const last = take("close", "delete");
   const navigation = take("files", "git", "review", "preview", "sides", "space-agents", "attach", "open-spatial", "takeover", "takeover-continue");
   const session = take("clear", "mute", "todo-detail", "link-todo", "relink-todo", "unlink-todo", "move-to-direction", "persona");
   const utilities = take("sid", "cwd", "terminal", "resume", "resume-terminal");
-  const deletion = take("delete");
 
   // Node actions own their keys. Place their copy commands alongside the chat's equivalents.
   const pane = paneItems.map((item) => ({ ...item, key: `pane:${item.key}` }));
   const nodeCopies = pane.filter((item) => item.key.startsWith("pane:node-copy-"));
   const nodeActions = pane.filter((item) => !item.key.startsWith("pane:node-copy-"));
-  const groups = [navigation, [...session, ...remaining.values()], [...nodeCopies, ...utilities], nodeActions, deletion];
+  const groups = [top, navigation, [...session, ...remaining.values()], [...nodeCopies, ...utilities], nodeActions, last];
 
-  const children = groups.filter((group) => group.length).flatMap((group, section) =>
-    group.map((item, index) => ({ ...item, divider: index === 0 && section > 0 || item.divider })),
+  return groups.filter((group) => group.length).flatMap((group, section) =>
+    group.map((item, index) => ({ ...item, divider: (index === 0 && section > 0) || item.divider })),
   );
-  if (children.length) top.push({ key: "more", label: t("sidebar.more"), icon: "more", children, onSelect: () => {} });
-  return [...top, ...last.map((item) => ({ ...item, divider: true }))];
 }
 
 // A Persona conversation's ⋯ (the owner, 2026-12-02: "as the phone has it, grouped, the same items in the same order"),

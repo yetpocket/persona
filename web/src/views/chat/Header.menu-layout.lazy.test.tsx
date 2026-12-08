@@ -45,8 +45,10 @@ describe("the chat header's ⋯ before its layout is in", () => {
     act(() => more.click());
     expect(document.querySelector("[role=menu]")).toBeNull();
     await act(() => agentMenuLayout.load());
-    const labels = [...document.querySelectorAll("[role=menu] [role=menuitem]")].map((b) => b.textContent);
-    expect(labels.some((l) => l?.includes(t("sidebar.more")))).toBe(true);
-    expect(labels.length).toBeLessThanOrEqual(7);
+    const labels = [...document.querySelectorAll("[role=menu] [role=menuitem]")].map((b) => b.querySelector("span")?.textContent);
+    expect(labels.slice(0, 2)).toEqual([t("chat-chatview.rename"), t("chat-chatview.pin")]);
+    expect(labels).not.toContain(t("sidebar.more"));
+    expect(labels).toContain(t("chat-chatview.mute"));
+    expect(labels).toContain(t("chat-chatview.copy_folder"));
   });
 });
