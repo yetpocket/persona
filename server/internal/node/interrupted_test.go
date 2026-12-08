@@ -11,22 +11,37 @@ import (
 	"github.com/nwverse/persona/server/internal/proto"
 )
 
-// A restart takes herdr's panes with it. Sessions Persona had started in one are shown as interrupted, so the apps
-// can offer "Continue"; everything else keeps the status it had.
+// A restart takes herdr's panes with it. Only sessions seen running right up to the restart (or already recorded as
+// stopped by a restart) are shown as interrupted so the apps can offer "Continue"; older offline sessions and sessions
+// with an explicit stop cause stay offline rather than being misclassified after a hub/node restart.
 func TestMarkInterrupted(t *testing.T) {
 	n, _ := testNode(t)
 	n.bootAt = time.Date(2026, 11, 5, 10, 0, 0, 0, time.UTC)
 	before := n.bootAt.Add(-time.Hour)
 	after := n.bootAt.Add(time.Hour)
+	recent := n.bootAt.Add(-2 * time.Minute).Unix()
+	stale := n.bootAt.Add(-2 * time.Hour).Unix()
 
-	n.state.Sessions["cut-off"] = sessionState{Pane: "pane-1", StartedAt: before}
+	n.state.Sessions["cut-off"] = sessionState{Pane: "pane-1", StartedAt: before, RanAt: recent}
+	n.state.Sessions["already-restart"] = sessionState{Pane: "pane-r", StartedAt: before, RanAt: stale, StopCause: proto.StopRestart}
+	n.state.Sessions["stopped-long-before"] = sessionState{Pane: "pane-old", StartedAt: before, RanAt: stale}
+	n.state.Sessions["never-observed"] = sessionState{Pane: "pane-never", StartedAt: before}
+	n.state.Sessions["user-stopped"] = sessionState{Pane: "pane-user", StartedAt: before, RanAt: recent, StopCause: proto.StopUser}
+	n.state.Sessions["idle-retired"] = sessionState{Pane: "pane-idle", StartedAt: before, RanAt: recent, StopCause: proto.StopIdle}
+	n.state.Sessions["exited"] = sessionState{Pane: "pane-exit", StartedAt: before, RanAt: recent, StopCause: proto.StopExit}
 	n.state.Sessions["ended-on-its-own"] = sessionState{Pane: "pane-2", StartedAt: after}
-	n.state.Sessions["no-pane"] = sessionState{StartedAt: before} // the user's own terminal: never a pane of ours
-	n.state.Sessions["still-running"] = sessionState{Pane: "pane-3", StartedAt: before}
+	n.state.Sessions["no-pane"] = sessionState{StartedAt: before, RanAt: recent} // the user's own terminal: never a pane of ours
+	n.state.Sessions["still-running"] = sessionState{Pane: "pane-3", StartedAt: before, RanAt: recent}
 	// "unknown" is simply not in the record.
 
 	rows := []proto.Session{
 		{SessionID: "cut-off", Status: proto.StatusOffline},
+		{SessionID: "already-restart", Status: proto.StatusOffline},
+		{SessionID: "stopped-long-before", Status: proto.StatusOffline},
+		{SessionID: "never-observed", Status: proto.StatusOffline},
+		{SessionID: "user-stopped", Status: proto.StatusOffline},
+		{SessionID: "idle-retired", Status: proto.StatusOffline},
+		{SessionID: "exited", Status: proto.StatusOffline},
 		{SessionID: "ended-on-its-own", Status: proto.StatusOffline},
 		{SessionID: "no-pane", Status: proto.StatusOffline},
 		{SessionID: "still-running", Status: proto.StatusOffline},
@@ -37,11 +52,17 @@ func TestMarkInterrupted(t *testing.T) {
 	n.markInterrupted(rows, live)
 
 	want := map[string]string{
-		"cut-off":          proto.StatusInterrupted,
-		"ended-on-its-own": proto.StatusOffline,
-		"no-pane":          proto.StatusOffline,
-		"still-running":    proto.StatusOffline, // live: not touched
-		"unknown":          proto.StatusOffline,
+		"cut-off":             proto.StatusInterrupted,
+		"already-restart":     proto.StatusInterrupted,
+		"stopped-long-before": proto.StatusOffline,
+		"never-observed":      proto.StatusOffline,
+		"user-stopped":        proto.StatusOffline,
+		"idle-retired":        proto.StatusOffline,
+		"exited":              proto.StatusOffline,
+		"ended-on-its-own":    proto.StatusOffline,
+		"no-pane":             proto.StatusOffline,
+		"still-running":       proto.StatusOffline, // live: not touched
+		"unknown":             proto.StatusOffline,
 	}
 	for _, r := range rows {
 		if r.Status != want[r.SessionID] {
@@ -87,6 +108,13 @@ func TestMarkInterruptedRecordsARestartStop(t *testing.T) {
 	n.markInterrupted(rows, nil)
 	want := map[string]proto.StopCause{"ran-until-restart": proto.StopRestart, "ran-long-before": proto.StopUnknown,
 		"user-stopped": proto.StopUser, "never-seen": proto.StopUnknown}
+	wantStatus := map[string]string{"ran-until-restart": proto.StatusInterrupted, "ran-long-before": proto.StatusOffline,
+		"user-stopped": proto.StatusOffline, "never-seen": proto.StatusOffline}
+	for _, r := range rows {
+		if r.Status != wantStatus[r.SessionID] {
+			t.Errorf("%s: status %q, want %q", r.SessionID, r.Status, wantStatus[r.SessionID])
+		}
+	}
 	for id, cause := range want {
 		if got := n.stopCause(id); got != cause {
 			t.Errorf("%s: stop cause %q, want %q", id, got, cause)

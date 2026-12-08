@@ -16,8 +16,10 @@ import (
 // (session.start with resume, herdrresume.go). Nothing is resumed on its own: a restart can land in the middle of a
 // tool call, and continuing that without the user asking is not ours to do.
 
-// markInterrupted gives the offline rows the restart cut off their own status. It runs over the offline rows only, so
-// a session that is running now is never marked.
+// markInterrupted gives offline rows that were actually cut off by a restart their own status. It runs over offline
+// rows only, so a session that is running now is never marked. Sessions with an explicit non-restart stop cause
+// (user stop/close, /exit, idle retire, task completion, etc.) or that were not seen running within restartWindow of
+// this node's boot stay offline instead of being misclassified as interrupted by a restart.
 func (n *Node) markInterrupted(rows []proto.Session, live map[string]bool) {
 	for i := range rows {
 		s := &rows[i]
@@ -31,8 +33,14 @@ func (n *Node) markInterrupted(rows []proto.Session, live map[string]bool) {
 		if !st.StartedAt.Before(n.bootAt) {
 			continue // started by this node: it ended on its own, not with a restart
 		}
-		s.Status = proto.StatusInterrupted
-		if st.StopCause == proto.StopUnknown && ranUntilRestart(st.RanAt, n.bootAt) {
+		switch st.StopCause {
+		case proto.StopRestart:
+			s.Status = proto.StatusInterrupted
+		case proto.StopUnknown:
+			if !ranUntilRestart(st.RanAt, n.bootAt) {
+				continue
+			}
+			s.Status = proto.StatusInterrupted
 			// Seen running until shortly before this node started: the restart stopped it, not the user (#11441). The
 			// assistant may resume it as after any stop that was not the user's (stop_provenance.go).
 			n.state.stopped(s.SessionID, proto.StopRestart)
