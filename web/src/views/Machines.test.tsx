@@ -121,14 +121,13 @@ describe("Machines", () => {
     fake.machines = ["a", "b"].map(id => ({ id, name: id, online: true }));
     await show();
     await follow("/machines/b");
-    const rail = host.querySelector(`nav[aria-label="${t("machines.title")}"]`)!;
-    expect(rail.querySelector('a[aria-current="page"]')?.getAttribute("href")).toBe("/machines/b");
-    expect(rail.querySelector('a[href="/machines/a"]')).not.toBeNull();
+    expect(host.querySelector(`nav[aria-label="${t("machines.title")}"]`)).toBeNull();
     for (const view of ["files", "storage", "diagnostics", "services", "network", "toolchain", "procs"]) {
       await follow("/machines/b/" + view);
       expect(host.querySelector("h1")?.textContent).toBe("b");
     }
-    await follow("/machines/a/procs");
+    await act(async () => navigate({ name: "machine", mid: "a", subview: "procs" }));
+    await show();
     await act(async () => {
       const popped = new Promise(resolve => window.addEventListener("popstate", resolve, { once: true }));
       history.back();

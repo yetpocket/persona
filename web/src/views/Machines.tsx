@@ -6,7 +6,7 @@ import { storedValue, storeValue } from "../lib/compatibility";
 import { lazyPage } from "../lib/lazy-page";
 import { useScrollMemory } from "../lib/scroll-memory";
 import { openUsageMap, takeUsageFocus } from "../lib/usage-map-link";
-import { alertLabel, concernOf, healthRecordKey, launcherFailing, loadDefinition, machineAlerts, orderMachines, type AlertKind, type LauncherHealthRecord } from "../lib/machine-alerts";
+import { concernOf, healthRecordKey, launcherFailing, loadDefinition, machineAlerts, orderMachines, type AlertKind, type LauncherHealthRecord } from "../lib/machine-alerts";
 import { t as tr } from "../i18n";
 import { canAddComputer, isPending, machineErrorText, neverConnected } from "../lib/add-computer";
 import { api, enc, errorText } from "../lib/api";
@@ -163,37 +163,17 @@ export function Machines({ onToggleSidebar }: { onToggleSidebar: () => void }) {
   const addAgain = useCallback((again: PendingComputer) => setAdding({ again }), []);
 
   if (route.name === "machine") {
-    return <div className="@container h-full">
-      <div className="flex h-full min-w-0">
-        {machines.length > 1 && <nav aria-label={t("machines.title")} className="hidden w-52 shrink-0 overflow-y-auto border-r border-line p-2 @3xl:block">
-          <a className="flex min-h-11 items-center gap-2 px-2 text-label font-medium text-ink-2 hover:text-ink"
-            href={href({ name: "machines" })} onClick={e => onLinkClick(e, { name: "machines" })}>
-            <Icon name="chevronLeft" size={14} />{t("machines.title")}
-          </a>
-          {ordered.map(m => {
-            const to = { ...route, mid: m.id, mode: undefined, path: m.id === route.mid ? route.path : undefined };
-            const counts = agents.get(m.id);
-            const alert = machineAlerts({ machine: m, metrics: metrics?.find(mm => mm.machine_id === m.id),
-              launchers: launcherIssues(m.id), managerOffline: !!offlineManagerOf(roster, m) })[0];
-            return <a key={m.id} href={href(to)} onClick={e => onLinkClick(e, to)} aria-current={m.id === route.mid ? "page" : undefined}
-              className="block rounded-control px-3 py-2 text-label hover:bg-hover aria-[current=page]:bg-field">
-              <span className="block truncate font-medium text-ink">{m.name}</span>
-              <span className="flex items-center gap-1.5 text-submeta text-ink-2">
-                <span aria-hidden className={cx("size-2 rounded-full", m.online ? "bg-green" : "bg-ink-3")} />
-                {t(m.online ? "machines.online" : "machines.offline")}
-              </span>
-              {known === "yes" && !!counts?.needsYou && <span className="block text-submeta text-orange">{stateCount("needs_you", counts.needsYou)}</span>}
-              {known === "yes" && !!counts?.working && <span className="block text-submeta text-ink-2">{stateCount("working", counts.working)}</span>}
-              {alert && alert.kind !== "offline" && <span className="block text-submeta text-orange">{alertLabel(alert)}</span>}
-            </a>;
-          })}
-        </nav>}
-        <div className="min-w-0 flex-1">
-          <Suspense fallback={<Loading />}><MachineDetail key={route.mid} mid={route.mid}
-            subview={route.subview ?? (legacyEngine ? "management" : route.range ? "monitoring" : "work")} mode={route.mode} onToggleSidebar={onToggleSidebar} /></Suspense>
-        </div>
-      </div>
-    </div>;
+    return (
+      <Suspense fallback={<Loading />}>
+        <MachineDetail
+          key={route.mid}
+          mid={route.mid}
+          subview={route.subview ?? (legacyEngine ? "management" : route.range ? "monitoring" : "work")}
+          mode={route.mode}
+          onToggleSidebar={onToggleSidebar}
+        />
+      </Suspense>
+    );
   }
 
   const fleetWidth = machines.length === 1 ? "max-w-3xl" : "max-w-[1560px]";

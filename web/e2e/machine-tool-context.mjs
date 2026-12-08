@@ -73,13 +73,7 @@ async function verify(width, theme, textSize) {
     await detail.waitFor();
     const workPath = new URL(page.url()).pathname;
     assert.match(workPath, /^\/machines\/[^/]+$/);
-    assert.equal(await rail.isVisible(), width === 1440);
-    if (width === 1440) {
-      await rail.getByRole("link", { name: /Computer A/ }).click();
-      await page.getByRole("heading", { level: 1, name: "Computer A", exact: true }).waitFor();
-      await rail.getByRole("link", { name: /Computer B/ }).click();
-      await detail.waitFor();
-    }
+    assert.equal(await rail.count(), 0);
     await capture("work");
     for (const [view, label] of [["files", "Files"], ["storage", "Storage"], ["diagnostics", "Diagnostics"]]) {
       await nav.getByRole("link", { name: label, exact: true }).click();
