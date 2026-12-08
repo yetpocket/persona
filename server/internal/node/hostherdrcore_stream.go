@@ -6,11 +6,18 @@ import (
 	"github.com/nwverse/persona/server/internal/host"
 )
 
-var _ host.Streamer = (*herdrCoreHost)(nil)
+var (
+	_ host.Streamer   = (*herdrCoreHost)(nil)
+	_ host.Controller = (*herdrCoreHost)(nil)
+)
 
 func (h *herdrCoreHost) CanObserve() bool {
 	support := h.observer.Load()
 	return support != nil && support.Load()
+}
+
+func (h *herdrCoreHost) CanControl() bool {
+	return h.CanObserve()
 }
 
 func (h *herdrCoreHost) PaneSize(ctx context.Context, pane host.PaneRef) (int, int, error) {
@@ -23,4 +30,12 @@ func (h *herdrCoreHost) PaneSize(ctx context.Context, pane host.PaneRef) (int, i
 
 func (h *herdrCoreHost) Observe(ctx context.Context, pane host.PaneRef, _, _ int, fn func(host.Frame)) error {
 	return hcErr(h.c.Observe(ctx, pane.ID, fn))
+}
+
+func (h *herdrCoreHost) Control(ctx context.Context, pane host.PaneRef, cols, rows int, _ bool, fn func(host.Frame)) (host.Control, error) {
+	c, err := h.c.StartControl(ctx, pane.ID, cols, rows, fn)
+	if err != nil {
+		return nil, hcErr(err)
+	}
+	return c, nil
 }

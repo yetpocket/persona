@@ -175,3 +175,120 @@ func TestHerdrCorePhoneStreamAndColor(t *testing.T) {
 		t.Fatalf("typing=%v", err)
 	}
 }
+
+func TestHerdrCoreControlThroughNodeTerminalWatch(t *testing.T) {
+	n, hc := hcSession(t)
+	hc.handle("hello", func(map[string]any) any {
+		return map[string]any{"features": []string{"framed", "attach", "resize_notifications"}}
+	})
+	gotInput := make(chan string, 4)
+	gotResize := make(chan [2]uint16, 4)
+	gotClose := make(chan struct{}, 1)
+	hc.framed = func(c net.Conn, r *bufio.Reader) {
+		_ = c.SetDeadline(time.Now().Add(5 * time.Second))
+		var header [9]byte
+		if _, err := io.ReadFull(r, header[:]); err != nil {
+			return
+		}
+		data := make([]byte, int(binary.LittleEndian.Uint32(header[5:])))
+		if _, err := io.ReadFull(r, data); err != nil {
+			return
+		}
+		var req struct {
+			Params map[string]any `json:"params"`
+		}
+		_ = json.Unmarshal(data, &req)
+		if req.Params["observe"] != false || req.Params["cols"] != float64(64) || req.Params["rows"] != float64(22) {
+			return
+		}
+		send := func(ch uint32, kind byte, p []byte) {
+			b := make([]byte, 9+len(p))
+			binary.LittleEndian.PutUint32(b, ch)
+			b[4] = kind
+			binary.LittleEndian.PutUint32(b[5:], uint32(len(p)))
+			copy(b[9:], p)
+			_, _ = c.Write(b)
+		}
+		send(0, 0, []byte(`{"jsonrpc":"2.0","id":2,"result":{"channel":5,"terminal":{"address":"t1","cols":64,"rows":22}}}`))
+		send(5, 0, []byte("\x18\x1b[H\x1b[32mcontrolled\x1b[0m\x1b[?9001l"))
+		for {
+			if _, err := io.ReadFull(r, header[:]); err != nil {
+				return
+			}
+			kind := header[4]
+			p := make([]byte, int(binary.LittleEndian.Uint32(header[5:])))
+			if _, err := io.ReadFull(r, p); err != nil {
+				return
+			}
+			switch kind {
+			case 0:
+				gotInput <- string(p)
+			case 3:
+				if len(p) == 4 {
+					gotResize <- [2]uint16{binary.LittleEndian.Uint16(p), binary.LittleEndian.Uint16(p[2:])}
+				}
+			case 2:
+				gotClose <- struct{}{}
+				return
+			}
+		}
+	}
+
+	h, _, err := n.paneHost("herdr-core:t1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if h.(host.Controller).CanControl() {
+		t.Fatal("CanControl before watch = true, want false")
+	}
+	watchHerdrCore(t, h.(host.Watcher))
+	if !h.(host.Controller).CanControl() {
+		t.Fatal("CanControl after watch = false, want true")
+	}
+
+	panes, err := n.listPanes(context.Background())
+	if err != nil {
+		t.Fatalf("listPanes: %v", err)
+	}
+	if len(panes.Hosts) != 1 || !panes.Hosts[0].Stream || !panes.Hosts[0].Control {
+		t.Fatalf("panes host caps = %+v, want stream=true control=true", panes.Hosts)
+	}
+
+	res, err := request(t, n, "terminal.watch", map[string]any{
+		"session_id": sidA,
+		"control":    map[string]any{"cols": 64, "rows": 22},
+	})
+	if err != nil {
+		t.Fatalf("terminal.watch control: %v", err)
+	}
+	if res["control"] != true || res["cols"] != float64(64) || res["rows"] != float64(22) {
+		t.Fatalf("terminal.watch res = %#v, want control=true 64x22", res)
+	}
+
+	n.onTerminalEvent("terminal.input", json.RawMessage(`{"session_id":"`+sidA+`","text":"ls\r"}`))
+	select {
+	case in := <-gotInput:
+		if in != "ls\r" {
+			t.Fatalf("input = %q, want ls\\r", in)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("timed out waiting for terminal.input")
+	}
+
+	n.onTerminalEvent("terminal.resize", json.RawMessage(`{"session_id":"`+sidA+`","cols":96,"rows":32}`))
+	select {
+	case sz := <-gotResize:
+		if sz != [2]uint16{96, 32} {
+			t.Fatalf("resize = %v, want [96 32]", sz)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("timed out waiting for terminal.resize")
+	}
+
+	n.terminalUnwatch(sidA)
+	select {
+	case <-gotClose:
+	case <-time.After(2 * time.Second):
+		t.Fatal("timed out waiting for CLOSE frame on unwatch")
+	}
+}
