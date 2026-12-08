@@ -222,8 +222,12 @@ func TestRestartStatusDoesNotAuthorizeUnknownStopCause(t *testing.T) {
 			rows := []proto.Session{{SessionID: sidA, Agent: "claude", Host: proto.EngineHerdr, Status: proto.StatusOffline}}
 			n.markInterrupted(rows, map[string]bool{})
 			n.markStopped(&rows[0])
-			if rows[0].Status != proto.StatusInterrupted || rows[0].Capabilities == nil || rows[0].Capabilities.StopCause != cause {
-				t.Fatalf("restart display invented provenance: %+v", rows[0].Capabilities)
+			wantStatus := proto.StatusOffline
+			if cause == proto.StopRestart {
+				wantStatus = proto.StatusInterrupted
+			}
+			if rows[0].Status != wantStatus || rows[0].Capabilities == nil || rows[0].Capabilities.StopCause != cause {
+				t.Fatalf("restart classification status %q (want %q), caps: %+v", rows[0].Status, wantStatus, rows[0].Capabilities)
 			}
 			if st, _ := n.state.get(sidA); st.StopCause != cause || st.AppMode != "plan" {
 				t.Fatalf("restart classification changed authorization: %+v", st)
