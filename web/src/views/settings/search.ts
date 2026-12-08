@@ -46,6 +46,7 @@ const SHARED_INDEX: SearchGroup[] = [
   { tab: "general", group: t("language.account_label"), anchor: "account-language" },
   { tab: "general", group: t("settings.reply_motion"), anchor: "reply-motion" },
   { tab: "general", group: t("settings.starred_messages"), anchor: "starred-messages" },
+  { tab: "general", group: t("ui-look.sidebar_persona_chats"), hint: t("ui-look.sidebar_persona_chats_hint"), anchor: "sidebar-persona-chats" },
   { tab: "general", group: t("ui-look.recent_chats"), anchor: "recent-chats" },
   { tab: "general", group: t("ui-look.sidebar_usage"), anchor: "sidebar-usage" },
   { tab: "general", group: t("ui-look.sidebar_usage_alert"), anchor: "sidebar-usage-alert" },

@@ -20,10 +20,11 @@ import { applyFonts, fontPreference } from "../../ui/font-preference";
 import { BUILTIN_PERSONA, type PersonaInfo } from "../../lib/persona";
 import { ACCENT_PRESETS, applyLook, savedPersonaAccent, setAccentChoice, setGlassTranslucency, setPersonaAccent, setSurfaceStyle } from "../../ui/look";
 import { choosePersona, refreshPersonas } from "../assistant/Persona";
-import { AgentIconStyleRows, ConversationTopicsBarRow, FontRows, NavRailSideRow, SurfaceStyleRow, ThemeColorPicker, ToneRow, TurnLoadingStyleRows } from "./LookSettings";
+import { AgentIconStyleRows, ConversationTopicsBarRow, FontRows, NavRailSideRow, SidebarPersonaChatsRow, SurfaceStyleRow, ThemeColorPicker, ToneRow, TurnLoadingStyleRows } from "./LookSettings";
 import { setAgentEngineBadgeShown, setAgentIconBackdrop } from "../../lib/agent-avatar-style";
 import { setTurnLoadingIcon, setTurnLoadingSurface } from "../../lib/turn-loading-style";
 import { conversationTopicsBarShown, setConversationTopicsBarShown } from "../../lib/conversation-topics-bar";
+import { setSidebarPersonaChatsShown, sidebarPersonaChatsShown } from "../../lib/sidebar-persona-chats";
 import { NAV_RAIL_SIDE_KEY, navRailSide, setNavRailSide } from "../../lib/nav-rail-side";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -461,6 +462,57 @@ describe("Top conversation topics bar setting", () => {
     localStorage.setItem("persona.conversation-topics-bar", "true");
     await act(async () => {
       dispatchEvent(new StorageEvent("storage", { key: "persona.conversation-topics-bar" }));
+    });
+    expect(sw.getAttribute("aria-checked")).toBe("true");
+  });
+});
+
+describe("Persona chats in the sidebar toggle", () => {
+  let host: HTMLDivElement;
+  let root: Root;
+
+  beforeEach(async () => {
+    localStorage.clear();
+    setSidebarPersonaChatsShown(true);
+    host = document.createElement("div");
+    document.body.appendChild(host);
+    root = createRoot(host);
+    await act(async () => root.render(<SidebarPersonaChatsRow />));
+  });
+
+  afterEach(() => {
+    act(() => root.unmount());
+    host.remove();
+    localStorage.clear();
+    setSidebarPersonaChatsShown(true);
+  });
+
+  it("defaults to on, persists browser-local toggle changes, and syncs across tabs", async () => {
+    const sw = host.querySelector<HTMLButtonElement>('[data-settings-row="sidebar-persona-chats"] [role="switch"]')!;
+    expect(sw).not.toBeNull();
+    expect(sw.getAttribute("aria-checked")).toBe("true");
+    expect(sidebarPersonaChatsShown()).toBe(true);
+    expect(localStorage.getItem("persona.sidebar-persona-chats")).toBeNull();
+
+    await act(async () => sw.click());
+    expect(sw.getAttribute("aria-checked")).toBe("false");
+    expect(sidebarPersonaChatsShown()).toBe(false);
+    expect(localStorage.getItem("persona.sidebar-persona-chats")).toBe("false");
+
+    await act(async () => sw.click());
+    expect(sw.getAttribute("aria-checked")).toBe("true");
+    expect(sidebarPersonaChatsShown()).toBe(true);
+    expect(localStorage.getItem("persona.sidebar-persona-chats")).toBeNull();
+
+    localStorage.setItem("persona.sidebar-persona-chats", "false");
+    await act(async () => {
+      dispatchEvent(new StorageEvent("storage", { key: "persona.sidebar-persona-chats" }));
+    });
+    expect(sw.getAttribute("aria-checked")).toBe("false");
+
+    localStorage.setItem("persona.sidebar-persona-chats", "true");
+    await act(async () => {
+      dispatchEvent(new StorageEvent("storage", { key: "persona.sidebar-persona-chats" }));
     });
     expect(sw.getAttribute("aria-checked")).toBe("true");
   });

@@ -20,6 +20,7 @@ import {
   PhoneNavRow,
   RecentChatsRow,
   SidebarIconsRow,
+  SidebarPersonaChatsRow,
   SidebarUsageRow,
   SurfaceStyleRow,
   TextSizeRow,
@@ -76,6 +77,7 @@ export function AppearancePage() {
       <Group title={t("ui-look.icons_and_nav")} anchor="icons-nav">
         <AgentIconStyleRows />
         <SidebarIconsRow />
+        <SidebarPersonaChatsRow />
         <RecentChatsRow />
         <SidebarUsageRow />
         <UsageSettingsRow />
