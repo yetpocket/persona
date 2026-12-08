@@ -31,6 +31,7 @@ describe("stripBase", () => {
 
 describe("routes under a sub-path", () => {
   const routes: Route[] = [
+    { name: "home" },
     { name: "persona" },
     { name: "persona", sid: "c 1" },
     { name: "session", mid: "laptop", sid: "abc", view: "term" },
@@ -55,7 +56,8 @@ describe("routes under a sub-path", () => {
   });
   it("is the root's at the root", () => {
     for (const r of routes) expect(href(r, "")).toBe(routePath(r));
-    expect(href({ name: "persona" }, "/persona")).toBe("/persona/");
+    expect(href({ name: "home" }, "/persona")).toBe("/persona/");
+    expect(href({ name: "persona" }, "/persona")).toBe("/persona/persona");
   });
 });
 

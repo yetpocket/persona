@@ -371,7 +371,7 @@ describe("OverviewBody per-assistant extension card isolation (#18655)", () => {
 
     // Clicking the card surface also navigates cleanly to /extension/example-quota/detail.
     router.navigate({ name: "home" }, true);
-    expect(location.pathname).toBe("/overview");
+    expect(location.pathname).toBe("/");
     await act(async () => {
       host.querySelector<HTMLElement>('[data-extension-card="example-quota/left"]')!.click();
     });

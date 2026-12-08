@@ -10,8 +10,8 @@ import { healthReadOnlyRoute } from "./health-archive";
 import { resetSeenVisitOnNavigation } from "./seen-rows";
 import { preserveSafeUi } from "./settings/safe-ui";
 
-// Persona's main conversation is the front door (like the app, which opens on the assistant): `/` and `/persona` open it, `/persona/<id>` is
-// one conversation, `/persona/new` starts a one-off one, and "Overview" lives at `/overview`. `/extension/<id>/<ui>` is an extension's page
+// Overview is the front door: `/` and `/overview` open it, `/persona` opens Persona's main conversation, `/persona/<id>` is
+// one conversation, and `/persona/new` starts a one-off one. `/extension/<id>/<ui>` is an extension's page
 // (docs/extensions/extensions.md "UI slots" nav_page).
 /** What the middle of an agent's page shows (docs/web/web.md "Terminal ⇄ chat"): its conversation, or its terminal in place. */
 export type SessionView = "chat" | "term";
@@ -144,7 +144,7 @@ export function parse(path: string, search = "", hash = ""): Route {
   if (p[0] === "t" && p[1] && p[2] && p[3]) return { name: "tab", mid: p[1], space: p[2], slot: p[3], sid: p[4] || undefined, ...detail() };
   if (!p.length) {
     const hashed = hash ? parseAuthorizeHash(hash) : null;
-    return hashed ?? { name: "persona" };
+    return hashed ?? { name: "home" };
   }
   if (assistantPath(p[0])) return p[1] === "new" && !p[2] ? { name: "persona-new" } : p[1] ? { name: "persona", sid: p[1], ...conversationQuery(search) } : { name: "persona" };
   if (p[0] === "workspace-board") return { name: "workspace-board" };
@@ -275,7 +275,7 @@ export function routePath(r: Route): string {
     case "tab":
       return ["/t", r.mid, r.space, r.slot, ...(r.sid ? [r.sid] : [])].map((x, i) => (i ? encodeURIComponent(x) : x)).join("/") + detailQuery(r);
     case "persona": {
-      if (!r.sid) return "/";
+      if (!r.sid) return "/persona";
       const q = new URLSearchParams();
       if (r.mid) q.set("machine", r.mid);
       if (r.manager) q.set("manager", r.manager);
@@ -367,7 +367,7 @@ export function routePath(r: Route): string {
     case "not-found":
       return r.path;
     default:
-      return "/overview";
+      return "/";
   }
 }
 

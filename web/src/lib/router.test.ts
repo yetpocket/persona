@@ -135,8 +135,11 @@ describe("an address that is no page (web usability audit item 42)", () => {
   });
 
   it("leaves every page's own address alone", () => {
-    expect(parse("/")).toEqual({ name: "persona" });
+    expect(parse("/")).toEqual({ name: "home" });
     expect(parse("/overview")).toEqual({ name: "home" });
+    expect(routePath({ name: "home" })).toBe("/");
+    expect(parse("/persona")).toEqual({ name: "persona" });
+    expect(routePath({ name: "persona" })).toBe("/persona");
     for (const path of ["/inbox", "/inbox/nope", "/messages", "/messages/oc_1", "/kb", "/kb/x/y", "/todos", "/settings", "/machines", "/machines/nope", "/resources", "/a", "/a/nope", "/agents", "/agents/archived", "/history", ...(HEALTH ? ["/health"] : []), "/routines", "/assistant", "/terminal", "/subscriptions", "/workspace-board", "/plugin/x/y", "/persona/new", "/authorize-browser"]) {
       expect(parse(path).name, path).not.toBe("not-found");
     }

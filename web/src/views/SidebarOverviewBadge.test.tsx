@@ -102,7 +102,7 @@ describe("sidebar count explanations", () => {
     // the page list's row: the count at its end in the attention tone (the digit hidden from a screen reader), its words
     // in the tooltip and, unseen, after the page's name, so the row is spoken as the name and what the count means
     const badge = (a: HTMLAnchorElement) => [...a.querySelectorAll("span[aria-hidden]")].find((el) => el.textContent === "1" && el.childElementCount === 0)?.parentElement;
-    const home = link("/overview");
+    const home = link("/");
     expect(home.title).toBe(said);
     expect(home.querySelector(".sr-only")?.textContent).toBe(said);
     expect(home.textContent).toBe(`${page}1${said}`);
@@ -117,18 +117,18 @@ describe("sidebar count explanations", () => {
 
     act(() => root.render(<sidebar.SidebarRail route={{ name: "home" }} onSearch={() => {}} onNewAgent={() => {}} />));
     await flush();
-    expect(link("/overview").getAttribute("aria-label")).toBe(`${page} ${said}`);
+    expect(link("/").getAttribute("aria-label")).toBe(`${page} ${said}`);
     expect(link("/inbox").getAttribute("aria-label")).toBe(`${t("sidebar.nav_inbox")} ${inboxSaid}`);
 
     act(() => root.render(<DrawerPages />));
     await flush();
-    expect(link("/overview").getAttribute("aria-label")).toBe(`${page} ${said}`);
+    expect(link("/").getAttribute("aria-label")).toBe(`${page} ${said}`);
   });
 });
 
 describe("the Inbox baseline and badge on first paint", () => {
-  it.each(["/", "/persona"])("waits on %s and reads once after the first messages", async (path) => {
-    await openColdApp(path);
+  it("waits on /persona and reads once after the first messages", async () => {
+    await openColdApp("/persona");
     expect(inboxPaths).toEqual([]);
     expect(link("/inbox").textContent).toBe(i18n.t("sidebar.nav_inbox"));
 
@@ -137,8 +137,13 @@ describe("the Inbox baseline and badge on first paint", () => {
     expect(link("/inbox").title).toBe(i18n.t("sidebar.inbox_badge_title", { count: 1 }));
   });
 
-  it("requests the full list when navigating to the lazy Inbox page before the gate opens", async () => {
+  it("reads immediately on / (Overview)", async () => {
     await openColdApp("/");
+    expect(inboxPaths).toEqual([attentionRead]);
+  });
+
+  it("requests the full list when navigating to the lazy Inbox page before the gate opens", async () => {
+    await openColdApp("/persona");
     expect(inboxPaths).toEqual([]);
     act(() => link("/inbox").click());
     expect(location.pathname).toBe("/inbox");

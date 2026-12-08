@@ -98,7 +98,7 @@ describe("hiding Persona chats in the sidebar", () => {
     expect(host.textContent).not.toContain("整理周报");
     // Compact home icon stays in the top header so Main chat remains one click away.
     expect(headerHomeLink()).toBeDefined();
-    expect(headerHomeLink()!.getAttribute("href")).toBe("/");
+    expect(headerHomeLink()!.getAttribute("href")).toBe("/persona");
 
     // Toggle back on: Persona chats section returns cleanly.
     await act(async () => sw.click());

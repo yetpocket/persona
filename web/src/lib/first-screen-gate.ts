@@ -17,9 +17,9 @@ const REST_CATALOG_MAX_WAIT_MS = 10_000;
 let releaseRest: (() => void) | undefined;
 
 export function isMainConversationAddress(): boolean {
-  const { pathname, hash } = window.location;
+  const { pathname } = window.location;
   const path = stripBase(pathname);
-  return /^\/(?:persona\/?)?$/.test(path) && !/^#\/?authorize-browser(?:\?|$)/.test(hash);
+  return /^\/(?:persona|j)\/?$/.test(path);
 }
 
 export function deferMainRestCatalog(): Promise<void> | undefined {

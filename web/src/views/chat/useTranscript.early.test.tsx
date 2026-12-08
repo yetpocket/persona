@@ -70,7 +70,7 @@ beforeEach(() => {
   vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
   vi.spyOn(document, "hidden", "get").mockReturnValue(false);
   vi.spyOn(navigator, "onLine", "get").mockReturnValue(true);
-  history.replaceState(null, "", "/");
+  history.replaceState(null, "", "/persona");
   localStorage.setItem("persona.language", currentLanguage());
   setToken("saved-token");
   resetStalePullsForTests();

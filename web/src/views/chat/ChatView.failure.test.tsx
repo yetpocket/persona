@@ -1486,8 +1486,8 @@ describe("sending in order, and with no row yet", () => {
       const back = [...notice!.querySelectorAll("button")].find((b) => b.textContent === (assistant ? t("assistant-assistantchat.back_to_main") : t("chat-notfoundnotice.back_home")));
       expect(back).toBeTruthy();
       act(() => back!.click());
-      // the main chat (`/`), or Overview for an Agent's
-      expect(location.pathname).toBe(assistant ? "/" : "/overview");
+      // the main chat (`/persona`), or Overview (`/`) for an Agent's
+      expect(location.pathname).toBe(assistant ? "/persona" : "/");
     } finally {
       captured.features = [];
       history.replaceState(null, "", "/");

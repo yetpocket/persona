@@ -49,7 +49,7 @@ describe("the early assistant read", () => {
   const earlyProfile = { ...profile, main: "early" };
 
   beforeEach(() => {
-    history.replaceState(null, "", "/");
+    history.replaceState(null, "", "/persona");
     localStorage.setItem("persona.language", currentLanguage());
   });
 

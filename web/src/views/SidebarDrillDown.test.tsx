@@ -38,7 +38,7 @@ beforeEach(async () => {
   await initI18n("en");
   localStorage.clear();
   vi.stubGlobal("fetch", vi.fn((url: string) => Promise.resolve(new Response(JSON.stringify(answers[new URL(url, "http://x").pathname] ?? {}), { headers: { "Content-Type": "application/json" } }))));
-  history.replaceState(null, "", "/");
+  history.replaceState(null, "", "/persona");
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
@@ -95,10 +95,10 @@ describe("the sidebar on an Agent's page opened from inside a page (#12055)", ()
   });
 
   it("keeps the Persona row lit for an Agent a Persona conversation's card opened as a page", async () => {
-    history.replaceState({ handoff: { path: "/" } }, "", "/s/mac/s1");
+    history.replaceState({ handoff: { path: "/persona" } }, "", "/s/mac/s1");
     await show();
     expect(agentRow("s1").getAttribute("aria-current")).toBeNull();
-    expect(lit()).toEqual(["/"]);
+    expect(lit()).toEqual(["/persona"]);
   });
 
   it("keeps the first page lit through an Agent opened from that Agent's page", async () => {
@@ -153,22 +153,22 @@ describe("Main Chat in the sidebar, set to Full page (#13164)", () => {
     await show();
     act(() => openAgent("mac", "s1"));
     await flush();
-    expect(lit()).toEqual(["/"]);
+    expect(lit()).toEqual(["/persona"]);
     // another place: an Agent picked in the sidebar, a root
     await pick(agentRow("s2"));
     expect(lit()).toEqual(["/s/mac/s2"]);
     await pick(mainRow());
     expect(location.pathname).toBe("/s/mac/s1");
-    expect(handoffFrom()).toEqual({ path: "/" });
-    expect(lit()).toEqual(["/"]);
+    expect(handoffFrom()).toEqual({ path: "/persona" });
+    expect(lit()).toEqual(["/persona"]);
     await back();
     await flush();
-    expect(location.pathname).toBe("/");
-    expect(lit()).toEqual(["/"]);
+    expect(location.pathname).toBe("/persona");
+    expect(lit()).toEqual(["/persona"]);
     // Back to the conversation dropped it: from another place Main Chat is the bare conversation
     await pick(agentRow("s2"));
     await pick(mainRow());
-    expect(location.pathname).toBe("/");
+    expect(location.pathname).toBe("/persona");
   });
 
   it("goes to the bare conversation when picked while the Agent opened from it is in front, and keeps nothing", async () => {
@@ -177,11 +177,11 @@ describe("Main Chat in the sidebar, set to Full page (#13164)", () => {
     act(() => openAgent("mac", "s1"));
     await flush();
     await pick(mainRow());
-    expect(location.pathname).toBe("/");
-    expect(lit()).toEqual(["/"]);
+    expect(location.pathname).toBe("/persona");
+    expect(lit()).toEqual(["/persona"]);
     await pick(agentRow("s2"));
     await pick(mainRow());
-    expect(location.pathname).toBe("/");
+    expect(location.pathname).toBe("/persona");
   });
 
   it("does the same from the folded sidebar's rail", async () => {
@@ -192,9 +192,9 @@ describe("Main Chat in the sidebar, set to Full page (#13164)", () => {
     await pick(agentRow("s2"));
     act(() => root.render(<Rail />));
     await flush();
-    await pick(host.querySelector<HTMLAnchorElement>('a[href="/"]')!);
+    await pick(host.querySelector<HTMLAnchorElement>('a[href="/persona"]')!);
     expect(location.pathname).toBe("/s/mac/s1");
-    expect(handoffFrom()).toEqual({ path: "/" });
+    expect(handoffFrom()).toEqual({ path: "/persona" });
   });
 
   it("leaves the side panel mode as it was: the Agent opens beside the chat and Main Chat is the conversation", async () => {
@@ -202,10 +202,10 @@ describe("Main Chat in the sidebar, set to Full page (#13164)", () => {
     act(() => openAgent("mac", "s1"));
     await flush();
     expect(getPanel()).toEqual({ kind: "agent", mid: "mac", sid: "s1" });
-    expect(location.pathname).toBe("/");
+    expect(location.pathname).toBe("/persona");
     await pick(agentRow("s2"));
     await pick(mainRow());
-    expect(location.pathname).toBe("/");
+    expect(location.pathname).toBe("/persona");
   });
 });
 

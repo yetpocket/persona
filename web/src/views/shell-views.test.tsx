@@ -27,7 +27,7 @@ const session = (o: Partial<Session> = {}): Session => ({ machine_id: "mac", ses
 describe("「助手 | Agents」", () => {
   it("marks the page it is on and links to the other", () => {
     const html = renderToStaticMarkup(<ShellSwitchView page="assistant" waiting={0} />);
-    expect(html).toMatch(/<a href="\/" aria-current="page" aria-label="助手"/);
+    expect(html).toMatch(/<a href="\/persona" aria-current="page" aria-label="助手"/);
     expect(html).toMatch(/<a href="\/agents" aria-label="Agents"/);
     expect(renderToStaticMarkup(<ShellSwitchView page="agents" waiting={0} />)).toMatch(/href="\/agents" aria-current="page"/);
   });
@@ -52,7 +52,7 @@ describe("「助手 | Agents」", () => {
     expect(html).toContain('Agents');
     expect(html).toMatch(/<a href="\/agents" aria-label="Agents，2 个需要你"/);
     // the assistant side has no short name and no tooltip
-    expect(html).toMatch(/<a href="\/" aria-current="page" aria-label="助手" class=/);
+    expect(html).toMatch(/<a href="\/persona" aria-current="page" aria-label="助手" class=/);
     // the count: inline when wide, on the segment's corner on a phone
     expect(html).toMatch(/max-sm:absolute max-sm:-top-1 max-sm:-right-1">2<\/span>/);
   });

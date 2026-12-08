@@ -142,7 +142,7 @@ afterEach(() => {
 
 describe("first-screen gate route effects", () => {
   it("signals the new route immediately when leaving the main conversation", async () => {
-    await openCold("/");
+    await openCold("/persona");
     vi.mocked(openFirstScreenGateForRoute).mockClear();
     await act(async () => navigate(`/s/mac/${PREFIX_ID}`));
     expect(openFirstScreenGateForRoute).toHaveBeenCalledWith({ name: "session", mid: "mac", sid: PREFIX_ID });
@@ -151,7 +151,7 @@ describe("first-screen gate route effects", () => {
   it("opens on a cold offline main conversation", async () => {
     vi.mocked(openFirstScreenGate).mockClear();
     Object.assign(getState(), { loaded: false, conn: "offline" });
-    await openCold("/");
+    await openCold("/persona");
     expect(openFirstScreenGate).toHaveBeenCalled();
   });
 });
@@ -494,7 +494,7 @@ describe("an address that is no page (web usability audit item 42)", () => {
     expect(document.title).toMatch(new RegExp(`^(\\(\\d+\\) )?${t("app.title_not_found")} · Persona$`));
     const back = [...host.querySelectorAll("button")].find((b) => b.textContent === t("not-found.page_back"));
     await act(async () => back!.click());
-    expect(location.pathname).toBe("/overview");
+    expect(location.pathname).toBe("/");
   });
 });
 

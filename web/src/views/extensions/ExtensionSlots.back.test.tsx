@@ -129,7 +129,7 @@ describe("ExtensionNavPage subpage header back button", () => {
     expect(backSpy).not.toHaveBeenCalled();
     expect(location.pathname).toBe("/extension/steam/steam");
 
-    // 3. Direct load on extension_page with no fallback_ui and no nav_page: falls back to main chat (/)
+    // 3. Direct load on extension_page with no fallback_ui and no nav_page: falls back to main chat (/persona)
     history.replaceState(null, "", "/extension/standalone-ext/tool");
     state.places = [
       { extension: "standalone-ext", id: "tool", placement: "extension_page", title: "Standalone Tool" },
@@ -138,7 +138,7 @@ describe("ExtensionNavPage subpage header back button", () => {
     expect(backButton()).not.toBeNull();
     await act(async () => backButton()!.click());
     expect(backSpy).not.toHaveBeenCalled();
-    expect(location.pathname).toBe("/");
+    expect(location.pathname).toBe("/persona");
   });
 
   it("shows the back button for a non-nav_page subpage that has a sibling nav_page", async () => {

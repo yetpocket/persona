@@ -313,7 +313,7 @@ describe("sidebar waiting counts and cross-surface agreement", () => {
     await flush();
 
     // 1. Overview badge: 1 (excludes the 4 supervisor-held read-only cards)
-    const overviewRow = host.querySelector<HTMLAnchorElement>('a[href="/overview"]')!;
+    const overviewRow = host.querySelector<HTMLAnchorElement>('a[href="/"]')!;
     expect(overviewRow.textContent).toContain("1");
 
     // 2. Main Chat sidebar row (useMainWaiting) and bottom chip projection: 1

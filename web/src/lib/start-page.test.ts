@@ -107,19 +107,20 @@ beforeAll(async () => {
 });
 
 describe("startRoute", () => {
-  it("knows the sidebar's pages and an extension's, and nothing else", async () => {
+  it("knows the sidebar's pages, main chat, and an extension's, and nothing else", async () => {
     const { startRoute } = await load();
     expect(startRoute("")).toBeNull();
     expect(startRoute("home")).toEqual({ name: "home" });
+    expect(startRoute("persona")).toEqual({ name: "persona" });
     expect(startRoute("inbox")).toEqual({ name: "inbox" });
     expect(startRoute("workspace-board")).toEqual({ name: "workspace-board" });
     expect(startRoute(TODAY)).toEqual({ name: "extension", extension: "example-today", ui: "today" });
-    for (const k of ["settings", "persona", "unknown", "p:", "p:/today", "p:example-today/", "p:example-today"]) expect(startRoute(k)).toBeNull();
+    for (const k of ["settings", "unknown", "p:", "p:/today", "p:example-today/", "p:example-today"]) expect(startRoute(k)).toBeNull();
   });
 });
 
 describe("opening the app", () => {
-  it("opens on the main chat when nothing was chosen", async () => {
+  it("opens on Overview when nothing was chosen", async () => {
     const { openStartPage } = await load();
     openStartPage();
     expect(location.pathname).toBe("/");
@@ -134,7 +135,13 @@ describe("opening the app", () => {
   it("opens on Overview when that is chosen", async () => {
     const { openStartPage } = await load("home");
     openStartPage();
-    expect(location.pathname).toBe("/overview");
+    expect(location.pathname).toBe("/");
+  });
+
+  it("opens on the main chat when that is chosen", async () => {
+    const { openStartPage } = await load("persona");
+    openStartPage();
+    expect(location.pathname).toBe("/persona");
   });
 
   it("leaves a reload, Back / Forward, another page's address and a query where they are", async () => {

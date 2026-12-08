@@ -189,7 +189,7 @@ describe("localized page names in the drawer and desktop sidebar (#3579)", { tim
     { lang: "ja", full: ["概要", "受信トレイ", "ヘルスケア", "定期タスク", "ナレッジ", "マシン", "リソース"], short: ["概要", "受信", "健康", "定期", "ナレッジ", "マシン", "リソース"] },
     { lang: "zh-Hans", full: ["总览", "收件箱", "健康", "定时任务", "知识库", "机器", "资源"], short: ["总览", "收件箱", "健康", "定时任务", "知识库", "机器", "资源"] },
   ].map((l) => ({ ...l, full: withHealth(l.full), short: withHealth(l.short) }));
-  const paths = withHealth(["/overview", "/inbox", "/health", "/routines", "/kb", "/machines", "/resources"]);
+  const paths = withHealth(["/", "/inbox", "/health", "/routines", "/kb", "/machines", "/resources"]);
   const pageLink = (path: string) => host.querySelector<HTMLAnchorElement>(`a[href="${path}"]`)!;
   function DrawerPages() {
     const { all } = useNavPages();
@@ -403,7 +403,7 @@ describe("folding a block of the sidebar", () => {
     expect(button("页面")).toBeUndefined();
     const list = host.querySelector<HTMLElement>("[data-page-list]")!;
     expect(list.closest("[inert]")).toBeNull();
-    expect(list.querySelector('a[href="/overview"]')).not.toBeNull();
+    expect(list.querySelector('a[href="/"]')).not.toBeNull();
     expect(button("Agents")!.getAttribute("aria-expanded")).toBe("false");
   });
 
@@ -417,7 +417,7 @@ describe("folding a block of the sidebar", () => {
     expect(localStorage.getItem("fold:agents")).toBeNull();
     const list = host.querySelector<HTMLElement>("[data-page-list]")!;
     expect(list.closest("[inert]")).toBeNull();
-    expect(list.querySelector('a[href="/overview"]')).not.toBeNull();
+    expect(list.querySelector('a[href="/"]')).not.toBeNull();
     expect(localStorage.getItem("fold:pages:more")).toBe("0");
     for (const heading of list.querySelectorAll("[data-page-group] > button[aria-expanded]")) expect(heading.getAttribute("aria-expanded")).toBe("true");
   });
@@ -529,7 +529,7 @@ describe("the main conversation: Persona chats' first row, pinned (the owner, 20
     expect(rows[0]).toBe(mainRow());
     expect(rows.slice(1).some((a) => a.textContent?.includes("整理周报"))).toBe(true);
     // the pages come before it
-    expect(host.querySelector('a[href="/overview"]')!.compareDocumentPosition(mainRow()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(host.querySelector('a[href="/"]')!.compareDocumentPosition(mainRow()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     // a row: its name, then its pending count, in its name too
     expect(mainRow().textContent).toBe("主对话2");
     expect(mainRow().getAttribute("data-main-waiting")).toBe("2");

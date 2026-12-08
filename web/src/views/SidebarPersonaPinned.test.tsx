@@ -134,7 +134,7 @@ describe("the Persona shortcut on the main chat", () => {
     act(() => root.render(<Shell />));
     expect(location.pathname).toBe("/overview");
     act(() => void dispatchEvent(new KeyboardEvent("keydown", { key: "p", code: "KeyP", ctrlKey: true, altKey: true, bubbles: true, cancelable: true })));
-    expect(location.pathname).toBe("/");
+    expect(location.pathname).toBe("/persona");
   });
 
   it("in the narrow drawer it closes the drawer too, also when Persona is already open", async () => {
@@ -145,7 +145,7 @@ describe("the Persona shortcut on the main chat", () => {
     }
     act(() => root.render(<Shell />));
     act(() => void dispatchEvent(new KeyboardEvent("keydown", { key: "p", code: "KeyP", ctrlKey: true, altKey: true, bubbles: true, cancelable: true })));
-    expect(location.pathname).toBe("/");
+    expect(location.pathname).toBe("/persona");
     expect(close).toHaveBeenCalledTimes(1);
   });
 });

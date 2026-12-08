@@ -33,7 +33,7 @@ describe("the phone's tab bar", () => {
 
   it("links the four places and marks the current one when an external conversation exists", () => {
     const html = renderToStaticMarkup(<PhoneTabBarView tab="external" waiting={0} showExternal />);
-    expect(html).toMatch(/<a href="\/" aria-label="助手"/);
+    expect(html).toMatch(/<a href="\/persona" aria-label="助手"/);
     expect(html).toMatch(/<a href="\/agents" aria-label="Agents"/);
     expect(html).toMatch(/<a href="\/history\/external" aria-current="page" aria-label="渠道对话"/);
     expect(html).toMatch(/<a href="\/settings" aria-label="设置"/);

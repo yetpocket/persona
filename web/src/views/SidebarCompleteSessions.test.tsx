@@ -156,8 +156,8 @@ afterEach(async () => {
 });
 
 describe("the complete catalog on the main first screen", () => {
-  it("waits for the first messages in the App shell on / when paging is known at mount", async () => {
-    history.replaceState(null, "", "/");
+  it("waits for the first messages in the App shell on /persona when paging is known at mount", async () => {
+    history.replaceState(null, "", "/persona");
     const { setToken } = await import("../lib/api");
     setToken("test-credential");
     let answerItems!: () => void;
@@ -184,7 +184,8 @@ describe("the complete catalog on the main first screen", () => {
     }
   });
 
-  it.each(["/", "/persona"])("keeps the summary on %s and starts one paged baseline after first messages, even with a waiting hello", async (path) => {
+  it("keeps the summary on /persona and starts one paged baseline after first messages, even with a waiting hello", async () => {
+    const path = "/persona";
     history.replaceState(null, "", path);
     const { parse } = await import("../lib/router");
     const route = parse(path);

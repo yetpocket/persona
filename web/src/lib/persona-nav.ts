@@ -14,7 +14,7 @@ export function sidebarRoute(route: Route, from?: string): Route {
   return q < 0 ? parse(from) : parse(from.slice(0, q), from.slice(q));
 }
 
-/** The sidebar row a route selects. Persona's main conversation is one row, under `/`, `/persona` and `/persona/<main>` alike.
+/** The sidebar row a route selects. Persona's main conversation is one row, under `/persona` and `/persona/<main>` alike.
  *  An Agent's page opened from another page selects that page's row (`from`, sidebarRoute). */
 export function sidebarActiveKey(route: Route, main?: string, from?: string): string {
   const r = sidebarRoute(route, from);

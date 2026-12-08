@@ -93,6 +93,7 @@ function Probe({ mid = "m1", sid = "s1", cacheScope, onFirstItemsRead }: { mid?:
 const flush = () => act(async () => { await Promise.resolve(); });
 
 beforeEach(() => {
+  history.replaceState(null, "", "/persona");
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2026-11-15T10:05:00Z"));
   calls.length = 0;
