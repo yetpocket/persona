@@ -153,9 +153,9 @@ class RouterTest {
         assertEquals(interaction, Json.decodeFromString<InteractionRoute>(Json.encodeToString(interaction)))
     }
 
-    @Test fun onlyPersonaAndAgentsArePrimaryTabs() {
-        assertEquals(listOf(AppTab.Persona, AppTab.Agents), AppTab.entries.toList())
-        assertEquals(listOf(AssistantRoute, AgentsRoute), AppTab.entries.map(::tabRoot))
+    @Test fun onlyAgentsAndPersonaArePrimaryTabs() {
+        assertEquals(listOf(AppTab.Agents, AppTab.Persona), AppTab.entries.toList())
+        assertEquals(listOf(AgentsRoute, AssistantRoute), AppTab.entries.map(::tabRoot))
     }
 
     @Test fun retiredTabLinksAndDebugLaunchesOpenSecondaryPagesUnderPersona() {

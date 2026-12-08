@@ -15,7 +15,7 @@ private val positionCodec = Json(JsonCodec) { coerceInputValues = false }
 
 @Serializable
 internal data class ShellPosition(
-    val tab: AppTab = AppTab.Persona,
+    val tab: AppTab = AppTab.Agents,
     val machine: String = "",
     val chats: Map<AppTab, ChatRoute> = emptyMap(),
     /** Inbox provenance for conversations whose visible NavKey stays unchanged to retain their UI state. */

@@ -331,8 +331,8 @@ private fun Modifier.option(selected: Boolean, onClick: () -> Unit, radio: Boole
 /** The same two primary destinations as the shell, including in appearance previews. */
 @Composable
 private fun previewTabs() = listOf(
-    NavItem("Persona", stringResource(R.string.settings_model_assistant), PhIcons.Sparkle),
     NavItem("Agents", "Agents", PhIcons.SquaresFour),
+    NavItem("Persona", stringResource(R.string.settings_model_assistant), PhIcons.Sparkle),
 )
 
 /** The sessions of the previewed space, as the list shows them (a finished, seen one has no state text). */

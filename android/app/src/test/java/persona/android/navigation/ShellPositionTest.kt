@@ -27,8 +27,8 @@ class ShellPositionTest {
     private val scope = "navigation-test"
     private val file = File(context.noBackupFilesDir, "hub-data/$scope/shell-position.json")
 
-    @Test fun defaultAndInvalidPositionsOpenPersona() {
-        assertEquals(AppTab.Persona, ShellPosition().tab)
+    @Test fun defaultAndInvalidPositionsOpenAgents() {
+        assertEquals(AppTab.Agents, ShellPosition().tab)
         file.parentFile!!.mkdirs()
         for (json in listOf("not json", """{"tab":"Inbox","machine":"example"}""",
             """{"tab":"Settings","machine":"example"}""",
@@ -138,6 +138,20 @@ class ShellPositionTest {
             store.save(position)
             assertEquals(position, store.load())
         }
+    }
+
+    @Test fun initialShellTabDefaultsToAgentsInSwitcherModeAndAssistantInMergedMode() {
+        val fresh = ShellPosition()
+        assertEquals(AppTab.Agents, persona.android.ui.initialShellTab(null, demo = false, merged = false, saved = fresh))
+        assertEquals(AppTab.Agents, persona.android.ui.initialShellTab(null, demo = true, merged = false, saved = fresh))
+        assertEquals(AppTab.Persona, persona.android.ui.initialShellTab(null, demo = false, merged = true, saved = fresh))
+        assertEquals(AppTab.Persona, persona.android.ui.initialShellTab(null, demo = true, merged = true, saved = fresh))
+        val savedPersona = ShellPosition(tab = AppTab.Persona)
+        assertEquals(AppTab.Persona, persona.android.ui.initialShellTab(null, demo = false, merged = false, saved = savedPersona))
+        val savedAgentChat = ShellPosition(tab = AppTab.Agents, chats = mapOf(AppTab.Agents to ChatRoute("m", "s", ConversationKind.Agent)))
+        assertEquals(AppTab.Agents, persona.android.ui.initialShellTab(null, demo = false, merged = true, saved = savedAgentChat))
+        assertEquals(AppTab.Persona, persona.android.ui.initialShellTab(AppTab.Persona, demo = false, merged = false, saved = fresh))
+        assertEquals(AppTab.Agents, persona.android.ui.initialShellTab(AppTab.Agents, demo = false, merged = true, saved = fresh))
     }
 
     @Test fun missingColumnFlagsDefaultToShownAndRoundTrip() {

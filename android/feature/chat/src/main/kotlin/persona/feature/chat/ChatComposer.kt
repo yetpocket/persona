@@ -510,7 +510,7 @@ fun ChatComposer(
         compactShell && (state.focused || '\n' in state.value.text))
     LaunchedEffect(enabled) { if (!enabled) expandedEditor = false }
     val canSend = enabled && state.ready && !sending && dictate?.active != true
-    val homeAssistant = LocalHomeChrome.current?.let { it.items.firstOrNull()?.key == it.selected } == true
+    val homeAssistant = LocalHomeChrome.current?.isAssistantSelected == true
     val fullToolbar = !homeAssistant || state.focused || hasContent
     // Expand once on focus, not when the first character arrives. ComposerFrame keeps the field in the same row across
     // this change, so moving the controls cannot dispose the field and cancel the tap or the IME.

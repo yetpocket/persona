@@ -301,7 +301,7 @@ internal fun PersonaShell(session: ShellSession, openNavigation: MutableState<((
             route.hubGroupId == null || route.hubGroupId == session.groups.groups.value.firstOrNull { it.selected }?.id
         }
     }
-    var selected by rememberSaveable { mutableStateOf(initialRoute?.tab ?: if (session.demo != null) AppTab.Persona else saved.tab) }
+    var selected by rememberSaveable { mutableStateOf(initialShellTab(initialRoute?.tab, session.demo != null, merged, saved)) }
     var machine by rememberSaveable { mutableStateOf(saved.machine) }
     // Restorable: a saved route whose class this build lacks (a module left out) is dropped, not a crash (#13433).
     val assistantStack = rememberRestorableNavBackStack(AssistantRoute,
@@ -1171,7 +1171,7 @@ internal fun PersonaShell(session: ShellSession, openNavigation: MutableState<((
                             LocalRootBack provides if (primary || placeRoot) null else navigator::back,
                             LocalHomeChrome provides if (primary) HomeChrome(items, selected.name,
                                 onSelect = { navigator.selectTab(AppTab.valueOf(it)) }, barHeight = barHeight,
-                                leading = { currentLeading.value(assistantRoot) }, showSwitch = !mergedHere) else null) {
+                                leading = { currentLeading.value(assistantRoot) }, showSwitch = !mergedHere, assistantKey = AppTab.Persona.name) else null) {
                             // Always the same Box. glassPageChrome() is identity outside Glass and under Reduce Motion, so switching
                             // style does not replace this node and drop the page's rememberSaveable state.
                             Box(Modifier.fillMaxSize().glassPageChrome()) {
@@ -1297,7 +1297,7 @@ internal fun PersonaShell(session: ShellSession, openNavigation: MutableState<((
         }
         // Tabs stay composed once visited: switching back shows the page as it was instead of rebuilding it (which
         // flashed empty and loading states). A hidden tab is measured but never placed or drawn, and cannot take back.
-        val visited = remember { mutableStateListOf(AppTab.Persona) }
+        val visited = remember { mutableStateListOf(selected) }
         LaunchedEffect(selected) { if (selected !in visited) visited += selected }
         // The tab left behind stays composed: it must not keep the field's focus, the keyboard or a paste menu (#894).
         ReleaseTextInputOnChange(selected)
@@ -1308,10 +1308,12 @@ internal fun PersonaShell(session: ShellSession, openNavigation: MutableState<((
         // A root switch leaves the conversation composed. Clear the field it still holds
         // (AssistantView.swift:666 `.id(value)`).
         ReleaseFocusOnSidebarHost(hosts.currentId())
-        // Back on the first page of Agents goes to Persona. Back on a place root returns to the conversation
-        // (the handler on that host). Back on the conversation leaves the app (2026-11-01, the user's call).
-        BackHandler(selected != AppTab.Persona && stacks.getValue(selected).size <= 1) {
-            if (currentMerged.value) showAssistantHome() else navigator.selectTab(AppTab.Persona)
+        // Back on the secondary tab's root returns to the primary tab (Agents in switcher mode; Assistant home in
+        // merged mode). Back on a place root returns to the conversation (the handler on that host). Back on the
+        // primary tab's root leaves the app.
+        BackHandler(!settingsOpened && (if (currentMerged.value) selected != AppTab.Persona && stacks.getValue(selected).size <= 1
+            else selected != AppTab.Agents && hosts.current.size <= 1 && hosts.current.firstOrNull() == AssistantRoute)) {
+            if (currentMerged.value) showAssistantHome() else navigator.selectTab(AppTab.Agents)
         }
         // Turned on its side, a phone's camera cutout or its three-button navigation bar sits on the left or right: the
         // shell keeps clear of them, while the background still runs under them (2026-11-02, the old app's shell did so).
@@ -1386,7 +1388,7 @@ internal fun PersonaShell(session: ShellSession, openNavigation: MutableState<((
                             val barHeight = remember { mutableIntStateOf(0) }
                             CompositionLocalProvider(LocalHomeChrome provides HomeChrome(items, selected.name,
                                 onSelect = { navigator.selectTab(AppTab.valueOf(it)) }, barHeight = barHeight,
-                                leading = { currentLeading.value(false) })) {
+                                leading = { currentLeading.value(false) }, assistantKey = AppTab.Persona.name)) {
                                 Box(Modifier.fillMaxSize()) {
                                     AgentsEmptyPage { agentsOverlayShown.value = true }
                                     HomeLinkPill(currentConnection.value, barHeight.intValue)
@@ -1707,11 +1709,23 @@ internal fun larkMessagesVisible(
     loading: Boolean = false,
 ): Boolean = enabled && features.chats && (available || loading)
 
+/** Default home tab when opening the shell: Agents in switcher mode, Assistant when merged without a saved Agent chat. */
+internal fun initialShellTab(
+    initialRouteTab: AppTab?,
+    demo: Boolean,
+    merged: Boolean,
+    saved: ShellPosition,
+): AppTab = initialRouteTab ?: when {
+    demo -> if (merged) AppTab.Persona else AppTab.Agents
+    merged && saved.tab == AppTab.Agents && saved.chats[AppTab.Agents] == null -> AppTab.Persona
+    else -> saved.tab
+}
+
 /** The only primary destinations; all other entries live in the shared sidebar. */
 @Composable
 internal fun navigationItems(badges: Map<AppTab, Int>): List<NavItem> = listOf(
-    NavItem(AppTab.Persona.name, stringResource(R.string.app_tab_assistant), PhIcons.Sparkle, badges[AppTab.Persona] ?: 0),
     NavItem(AppTab.Agents.name, stringResource(R.string.app_tab_agents), PhIcons.SquaresFour, badges[AppTab.Agents] ?: 0),
+    NavItem(AppTab.Persona.name, stringResource(R.string.app_tab_assistant), PhIcons.Sparkle, badges[AppTab.Persona] ?: 0),
 )
 
 @Composable
