@@ -14,6 +14,7 @@ import {
   type AccentChoice, type Pair, type SurfaceStyle, type TextSize,
 } from "../../ui/look";
 import { RECENT_COUNTS, setRecentCount, useRecentCount } from "../../lib/sidebar-recent";
+import { setSidebarPersonaChatsShown, useSidebarPersonaChatsShown } from "../../lib/sidebar-persona-chats";
 import { USAGE_ALERT_MAX, USAGE_ALERT_MIN, useSidebarUsageMode, useUsageAlertAt, type SidebarUsageMode } from "../../lib/sidebar-usage";
 import { setSidebarUsageMode, setUsageAlertAt, SIDEBAR_USAGE_MODES, USAGE_ALERT_STEP } from "../../lib/sidebar-usage-settings";
 import { setSidebarIconMode, SIDEBAR_ICON_MODES, useSidebarIconMode, type SidebarIconMode } from "../../lib/sidebar-icons";
@@ -120,6 +121,21 @@ export function TextSizeRow() {
   return (
     <Row label={t("ui-look.text_size")} hint={t("ui-look.text_size_hint")} wrapHint anchor="text-size">
       <Segmented<TextSize> label={t("ui-look.text_size")} value={size} options={TEXT_SIZES.map((v) => ({ v, label: t(`ui-look.${v}`) }))} onChange={setTextSize} />
+    </Row>
+  );
+}
+
+/** "Persona chats in the sidebar": browser-local switch (default on) controlling whether the sidebar draws its Persona chats section. */
+export function SidebarPersonaChatsRow() {
+  const shown = useSidebarPersonaChatsShown();
+  return (
+    <Row
+      label={t("ui-look.sidebar_persona_chats")}
+      hint={t("ui-look.sidebar_persona_chats_hint")}
+      wrapHint
+      anchor="sidebar-persona-chats"
+    >
+      <Switch on={shown} onChange={setSidebarPersonaChatsShown} label={t("ui-look.sidebar_persona_chats")} />
     </Row>
   );
 }

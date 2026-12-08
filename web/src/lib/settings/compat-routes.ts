@@ -56,7 +56,7 @@ const ANCHORED_CATEGORIES = {
   general: ["settings-translation", "translate-auto", "translate-model", "translate-reply-display"],
   appearance: [
     "appearance", "theme", "text-size", "surface-style", "glass-translucency", "theme-color", "extension-theme",
-    "typography", "font", "icons-nav", "agent-icon-backdrop", "agent-engine-badge", "sidebar-icons", "sidebar-pages",
+    "typography", "font", "icons-nav", "agent-icon-backdrop", "agent-engine-badge", "sidebar-icons", "sidebar-persona-chats", "sidebar-pages",
     "phone-nav", "turn-loading", "turn-loading-icon", "turn-loading-surface", "conversation-topics-bar", "nav-rail-side",
   ],
   notifications: ["messages-entry", "messages-sources", "messages-agents", "system", "notify-system", "notify-quiet", "done"],

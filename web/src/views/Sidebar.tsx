@@ -73,6 +73,7 @@ import type { MenuNode } from "../lib/node-actions";
 import type { MenuAt } from "../ui/menu-model";
 import { useSidebarTerminals } from "../lib/sidebar-terminals";
 import { useShellEntry } from "../lib/shell-entry";
+import { useSidebarPersonaChatsShown } from "../lib/sidebar-persona-chats";
 import { homeSession, noteHomeRows, spaceGroupLabel, spaceLabel } from "../lib/space-name";
 import { usePanes } from "../lib/terminal-panes";
 import { buildTerminalTree, filterTerminalTree, shellsOnly, type TermSpace } from "../lib/terminals";
@@ -519,8 +520,10 @@ export function Sidebar({ route, onSearch, onNewAgent, onNavigate, workspaceActi
     if (assistant?.main) owned.add(assistant.main);
     return pendingPlanCounts(baseCounts, plans, manager, owned);
   }, [baseCounts, plans, allConversations, assistant?.main, manager]);
-  // the main row sits above the pages, so"Persona chats"waits for the assistant (a hub without it has none)
+  const personaChatsShown = useSidebarPersonaChatsShown();
+  // the main row sits above the pages, so "Persona chats" waits for the assistant (a hub without it has none)
   const chats = !!assistant;
+  const showPersonaChats = chats && personaChatsShown;
   // a conversation row's ⋯ / right click (iOS: its long press)
   const [convMenu, setConvMenu] = useState<{ s: Session; anchor: HTMLElement; at?: MenuAt; main?: boolean } | null>(null);
   // one function for the sidebar's life: the conversation rows and the main row keep their memo across pushes
@@ -553,7 +556,7 @@ export function Sidebar({ route, onSearch, onNewAgent, onNavigate, workspaceActi
   const leaderTotal = visibleSectionCounts(counts, directions.map((d) => d.id), visibleChatIds);
   const hasSubgroups = directions.length > 0 || hasPinnedTags;
   const hasRecentGroup = hasSubgroups && !codeProjects;
-  if (allChats && (personaFolded || (hasRecentGroup && recentFolded))) setAllChats(null);
+  if (allChats && (!showPersonaChats || personaFolded || (hasRecentGroup && recentFolded))) setAllChats(null);
   const { nav, track, reg, hover, hoverOver, highlight } = useGlide(activeKey);
   const historyRef = useMemo(() => reg("history"), [reg]);
   const go = useGo(onNavigate);
@@ -646,7 +649,7 @@ export function Sidebar({ route, onSearch, onNewAgent, onNavigate, workspaceActi
               <Icon name="grid" size={15} stroke={1.8} />
             </button>
           )}
-          {(narrow || !chats) && <PersonaRow {...mainChat} />}
+          {(narrow || !showPersonaChats) && <PersonaRow {...mainChat} />}
           {/* folds the column to the rail of icons (a wide screen; macOS desktop hosts it in MacBayTools; the drawer closes by its scrim) */}
           {!narrow && !hideCollapse && <CollapseButton collapsed={false} chord={bindings["left-sidebar"]} />}
         </div>
@@ -678,7 +681,7 @@ export function Sidebar({ route, onSearch, onNewAgent, onNavigate, workspaceActi
           .filter((g) => g.id && g.pages.length > 0)
           .map((g) => <PageGroup showHubNotice={active} key={g.id} group={g} reg={reg} hover={hover} activeKey={activeKey} go={go} />)}
 
-        {chats && (
+        {showPersonaChats && (
           // a rule over each top-level section (Persona chats, Agents) parts them from what is above
           <div className="mt-2 border-t border-line pt-2">
           <Section
@@ -776,8 +779,8 @@ export function Sidebar({ route, onSearch, onNewAgent, onNavigate, workspaceActi
 
         <PersonalAgents reg={reg} hover={hover} activeKey={activeKey} go={go} />
 
-        {active && (showPending ? <PendingAgents route={route} reg={reg} hover={hover} go={go} onNewAgent={onNewAgent} onNavigate={onNavigate} onShowAgents={workBrowserReady && codeProjectsLabs && !agentsPageInDrawer ? showAgentBrowser : undefined} onCodeProjects={codeProjectsLabs && chats && !agentsPageInDrawer ? () => { setChatList(false); setCodeProjectsView(true); setAgentBrowser(true); } : undefined} />
-          : !agentsPageInDrawer && <div className="mt-4 border-t border-line pt-2"><AgentsBlock reg={reg} hover={hover} activeKey={activeKey} go={go} onNewAgent={onNewAgent} onNavigate={onNavigate} workspaceActions={workspaceActions} foldable catalogNow={agentBrowser} showPendingChoice={workBrowserReady && codeProjectsLabs} onShowPending={showPendingBrowser} conversations={chats ? (codeProjects ? ungroupedChats : NO_CONVERSATIONS) : undefined} renderConversation={recentRow} arrangeConversationDown={arrangeDown} preloadConversationArrange={preloadHoldArrange} /></div>)}
+        {active && (showPending ? <PendingAgents route={route} reg={reg} hover={hover} go={go} onNewAgent={onNewAgent} onNavigate={onNavigate} onShowAgents={workBrowserReady && codeProjectsLabs && !agentsPageInDrawer ? showAgentBrowser : undefined} onCodeProjects={codeProjectsLabs && showPersonaChats && !agentsPageInDrawer ? () => { setChatList(false); setCodeProjectsView(true); setAgentBrowser(true); } : undefined} />
+          : !agentsPageInDrawer && <div className="mt-4 border-t border-line pt-2"><AgentsBlock reg={reg} hover={hover} activeKey={activeKey} go={go} onNewAgent={onNewAgent} onNavigate={onNavigate} workspaceActions={workspaceActions} foldable catalogNow={agentBrowser} showPendingChoice={workBrowserReady && codeProjectsLabs} onShowPending={showPendingBrowser} conversations={showPersonaChats ? (codeProjects ? ungroupedChats : NO_CONVERSATIONS) : undefined} renderConversation={recentRow} arrangeConversationDown={arrangeDown} preloadConversationArrange={preloadHoldArrange} /></div>)}
         {!workBrowserReady && <NavRow k="terminal" reg={reg} hover={hover} active={activeKey === "terminal"} to={{ name: "terminal" }} go={go} label={t("work-entry.title")} icon={HISTORY_ICON} />}
         {/* Terminal (/shell) beside History: in the Pending section when that is drawn, else here (lib/shell-entry.ts) */}
         {shellEntry && (!workBrowserReady || (active && !showPending && !agentsPageInDrawer)) && <NavRow k="shell" reg={reg} hover={hover} active={route.name === "shell"} to={{ name: "shell" }} go={goShell} label={t("sidebar.nav_shell")} icon="terminal" />}
