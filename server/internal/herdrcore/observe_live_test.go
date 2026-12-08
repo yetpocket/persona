@@ -270,3 +270,109 @@ func TestHerdrCoreLivePhoneObserve(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestHerdrCoreLiveControl(t *testing.T) {
+	bin := os.Getenv("HC_BIN")
+	if bin == "" {
+		t.Skip("set HC_BIN to test an owned instance")
+	}
+	dir := t.TempDir()
+	session := fmt.Sprintf("persona-ctl-%d", time.Now().UnixNano())
+	t.Setenv("HC_SESSION", session)
+	t.Setenv("XDG_STATE_HOME", filepath.Join(dir, "state"))
+	t.Setenv("XDG_CONFIG_HOME", filepath.Join(dir, "config"))
+	t.Setenv("XDG_RUNTIME_DIR", "")
+	t.Setenv("HC_TERMINAL_ID", "")
+	sock := filepath.Join(dir, "api.sock")
+	if runtime.GOOS == "windows" {
+		sock = pipeName(os.Getenv("USERNAME"), session)
+	}
+	t.Setenv("HC_SOCKET", sock)
+	cmd := exec.Command(bin, "server", "start")
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("start owned core: %v %s", err, out)
+	}
+	t.Cleanup(func() {
+		if out, err := exec.Command(bin, "server", "stop").CombinedOutput(); err != nil {
+			t.Errorf("stop owned core: %v %s", err, out)
+		}
+	})
+	c := &Client{Socket: sock}
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	exe, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	term, err := c.Run(ctx, RunOpts{Argv: []string{exe, "-test.run=^TestHerdrCoreLivePhoneProgram$"}, Cwd: dir, Env: map[string]string{"PERSONA_HC_PHONE_FIXTURE": "1"}, NoParent: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	before, err := c.Get(ctx, term.Address)
+	if err != nil {
+		t.Fatal(err)
+	}
+	frames := make(chan host.Frame, 200)
+	ctl, err := c.StartControl(ctx, term.Address, 60, 20, func(f host.Frame) {
+		select {
+		case frames <- f:
+		default:
+		}
+	})
+	if err != nil {
+		t.Fatalf("StartControl: %v", err)
+	}
+	defer ctl.Close()
+
+	during, err := c.Get(ctx, term.Address)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if during.Cols != 60 || during.Rows != 20 {
+		t.Fatalf("controlled grid = %dx%d, want 60x20", during.Cols, during.Rows)
+	}
+	if err := ctl.Input("live-control-ok\r"); err != nil {
+		t.Fatalf("Input: %v", err)
+	}
+	deadline := time.After(5 * time.Second)
+	seenInput := false
+	for !seenInput {
+		select {
+		case f := <-frames:
+			b, _ := base64.StdEncoding.DecodeString(f.Data)
+			if strings.Contains(string(b), "INPUT:live-control-ok") {
+				seenInput = true
+			}
+		case <-deadline:
+			t.Fatal("timed out waiting for INPUT:live-control-ok in controlled stream")
+		}
+	}
+	if err := ctl.Resize(80, 24); err != nil {
+		t.Fatalf("Resize: %v", err)
+	}
+	waitGrid := func(cols, rows int) {
+		t.Helper()
+		end := time.Now().Add(3 * time.Second)
+		for time.Now().Before(end) {
+			got, err := c.Get(ctx, term.Address)
+			if err == nil && got.Cols == cols && got.Rows == rows {
+				return
+			}
+			time.Sleep(25 * time.Millisecond)
+		}
+		got, _ := c.Get(ctx, term.Address)
+		t.Fatalf("grid = %+v, want %dx%d", got, cols, rows)
+	}
+	waitGrid(80, 24)
+	ctl.Close()
+	select {
+	case <-ctl.Done():
+	case <-time.After(3 * time.Second):
+		t.Fatal("control did not end after Close")
+	}
+	waitGrid(before.Cols, before.Rows)
+	t.Logf("live control verified: %dx%d -> 60x20 -> 80x24 -> restored %dx%d", before.Cols, before.Rows, before.Cols, before.Rows)
+	if _, err := c.Kill(ctx, term.Address); err != nil {
+		t.Fatal(err)
+	}
+}

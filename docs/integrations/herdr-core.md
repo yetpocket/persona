@@ -85,7 +85,7 @@ isolating the four issues in "Why not combine by default":
 | Close | Like herdr, send ctrl+c twice, then `terminal.kill` (hangup → terminate → force kill, returning terminal state after at most about 3 seconds). Herdr App also closes panes with only `terminal.kill`; when the terminal ends as `killed`, the app removes the pane (or tab if last), without `terminal.rm`. We likewise only kill, retaining the ended record. Ended or absent (`not_found`) counts as closed; still `live` after kill is an error | ✅ |
 | Rename | Space and tab names live in Herdr App's layout document: `RenameSpace` / `RenameSlot` set `name` there (see "Layout document"). A directory group (`dir:`) has no name to change (`unsupported`). Session titles (`/rename`) work normally | ✅ (#2532) |
 | Create | `Launcher` (#2532): `terminal.run` with no argv (the machine's shell, as the app opens one), `keep`, `no_parent`, the app's terminal identity (`TERM=xterm-256color`, `COLORTERM=truecolor`, `TERM_PROGRAM=ghostty`) and labels (`herdr.space`, `herdr.tab`, `where`, `herdr.seen: 0`), then a tab added to the layout document; the launcher goes in through the start file, as on herdr (`terminal.send` pastes into the same canonical tty). `Run` refuses unless a shell is in front. `NameAgent` does nothing (a terminal's name is set only as it starts) | ✅ |
-| Takeover | No `Controller` (see "Live terminal" below) | ❌ |
+| Takeover | Interactive `terminal.attach` (`observe:false`, `history:0`, `cols`, `rows`) via `host.Controller` (`server/internal/herdrcore/control.go`): forwards raw PTY `DATA`, `RESIZE`, and mode-gated mouse/scroll sequences; closing sends `CLOSE` so herdr-core restores the remaining active viewer's size automatically | ✅ |
 
 ### Findings
 
@@ -114,9 +114,14 @@ isolating the four issues in "Why not combine by default":
   query replies are drained locally and never sent to the program. Existing node frame coalescing bounds slow viewers.
   Initial paint completion uses the Win32-mode CSI appended after the grid by 0.1.22's `viewers.rs::paint_state`,
   including across DATA chunks; an absent marker times out instead of returning a partial colored screen.
-  Cancellation/disconnect closes the attach; the existing terminal watcher reconnects. No Controller is advertised.
+  Cancellation/disconnect closes the attach; the existing terminal watcher reconnects. Interactive control
+  (`server/internal/herdrcore/control.go`) reuses the same framed wire protocol and VT screen emulator with
+  `observe:false`, forwarding raw input (`DATA`), `RESIZE`, and mode-gated mouse/scroll sequences; detaching via
+  `CLOSE` lets herdr-core's `detach()` restore the remaining active viewer's size automatically.
   Evidence: `TestObservedScreenNormalizesPTY`, `TestObserveFramedCreditsResizeAndClose`,
-  `TestHerdrCorePhoneStreamAndColor`, and opt-in `TestHerdrCoreLivePhoneObserve` (`-tags hclive`, `HC_BIN` set).
+  `TestControlHandshakeInputResizeMouseClose`, `TestHerdrCorePhoneStreamAndColor`,
+  `TestHerdrCoreControlThroughNodeTerminalWatch`, and opt-in `TestHerdrCoreLivePhoneObserve` /
+  `TestHerdrCoreLiveControl` (`-tags hclive`, `HC_BIN` set).
   Source: [0.1.22 wire](https://github.com/herdrdev/herdr-core/blob/v0.1.22/crates/herdr-core/src/wire.rs),
   [viewer semantics](https://github.com/herdrdev/herdr-core/blob/v0.1.22/crates/herdr-core/src/viewers.rs), and
   [VT emulator](https://github.com/charmbracelet/x/tree/main/vt).
