@@ -2,12 +2,13 @@ import { describe, expect, it } from "vitest";
 import { firstAndCurrent, NAV_PAGES, extensionNavKey, routeAfterSwitch, sidebarActiveKey, sidebarRoute } from "./persona-nav";
 import { href, parse, routePath, stripExtensionState } from "./router";
 
-describe("Persona is the front door (#1239)", () => {
-  it("opens the main conversation at / and at the old /persona and /persona links", () => {
-    expect(parse("/")).toEqual({ name: "persona" });
+describe("Overview is the front door", () => {
+  it("opens Overview at / and /overview, and the main conversation at /persona", () => {
+    expect(parse("/")).toEqual({ name: "home" });
+    expect(parse("/overview")).toEqual({ name: "home" });
+    expect(href({ name: "home" })).toBe("/");
     expect(parse("/persona")).toEqual({ name: "persona", sid: undefined });
-    expect(parse("/persona")).toEqual({ name: "persona", sid: undefined });
-    expect(href({ name: "persona" })).toBe("/");
+    expect(href({ name: "persona" })).toBe("/persona");
   });
 
   it("keeps one conversation's link and moves the one-off new conversation to /persona/new", () => {
@@ -18,9 +19,9 @@ describe("Persona is the front door (#1239)", () => {
     expect(href({ name: "persona-new" })).toBe("/persona/new");
   });
 
-  it("moves 总览 to /overview; an unknown path says it is no page (web usability audit item 42)", () => {
+  it("keeps /overview as an alias for 总览; an unknown path says it is no page (web usability audit item 42)", () => {
     expect(parse("/overview")).toEqual({ name: "home" });
-    expect(href({ name: "home" })).toBe("/overview");
+    expect(href({ name: "home" })).toBe("/");
     expect(parse("/no-such-page")).toEqual({ name: "not-found", path: "/no-such-page" });
   });
 
@@ -67,8 +68,9 @@ describe("Persona is the front door (#1239)", () => {
     expect(sidebarActiveKey(agent, "main", "/kb/projects/p1")).toBe("kb");
     expect(sidebarActiveKey(agent, "main", "/kb/recordings/r1")).toBe("kb");
     expect(sidebarActiveKey(agent, "main", "/workspace-board")).toBe("workspace-board");
-    // a Persona conversation's card with How Agents open = Full page: the conversation's own row
-    expect(sidebarActiveKey(agent, "main", "/")).toBe("persona");
+    // Overview and a Persona conversation's card with How Agents open = Full page: each keeps its own row
+    expect(sidebarActiveKey(agent, "main", "/")).toBe("home");
+    expect(sidebarActiveKey(agent, "main", "/persona")).toBe("persona");
     expect(sidebarActiveKey(agent, "main", "/persona/main")).toBe("persona");
     expect(sidebarActiveKey(agent, "main", "/persona/c2?machine=mac")).toBe("j:c2");
     // an Agent opened from another Agent's page keeps that Agent's row

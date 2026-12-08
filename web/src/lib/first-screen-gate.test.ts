@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Route } from "./router";
 
 beforeEach(() => {
-  history.replaceState(null, "", "/");
+  history.replaceState(null, "", "/persona");
   vi.resetModules();
   vi.useFakeTimers();
 });
@@ -137,6 +137,13 @@ it.each(["pointerdown", "keydown"])("fetches the rest on %s without releasing th
   expect(ready).toHaveBeenCalledOnce();
   expect(isFirstScreenGateOpen()).toBe(false);
   expect(vi.getTimerCount()).toBe(0);
+});
+
+it("does not defer the rest catalog at / (Overview)", async () => {
+  history.replaceState(null, "", "/");
+  const { deferMainRestCatalog, isMainConversationAddress } = await import("./first-screen-gate");
+  expect(isMainConversationAddress()).toBe(false);
+  expect(deferMainRestCatalog()).toBeUndefined();
 });
 
 it("defers under a reverse-proxy subpath", async () => {

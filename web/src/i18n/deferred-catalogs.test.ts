@@ -15,7 +15,7 @@ let early: ReturnType<typeof controlledCatalog>;
 let rest: ReturnType<typeof controlledCatalog>;
 
 beforeEach(() => {
-  history.replaceState(null, "", "/");
+  history.replaceState(null, "", "/persona");
   vi.resetModules();
   early = controlledCatalog({ [earlyKey]: "Early English" });
   rest = controlledCatalog({ [restKey]: "Rest English" });
@@ -65,7 +65,7 @@ it("runs an early entry with its strings while an ordinary lazy entry still wait
   await expect(earlyImport).resolves.toBe("Early English");
 });
 
-it.each(["/settings", "/agents", "/persona/linked-chat?at=message", "/screen/computer", "/#/authorize-browser?request=demo"])(
+it.each(["/", "/settings", "/agents", "/persona/linked-chat?at=message", "/screen/computer", "/#/authorize-browser?request=demo"])(
   "starts both catalogs in parallel on %s and merges early first",
   async (path) => {
     history.replaceState(null, "", path);

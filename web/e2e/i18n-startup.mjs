@@ -113,7 +113,7 @@ try {
       }, lang);
       await context.addInitScript(watch, { keyList: [...keys], message: transcriptMessage });
       const page = await context.newPage();
-      const main = path === "/" || path === "/persona";
+      const main = path === "/persona";
       const errors = [];
       page.on("pageerror", (e) => errors.push(e.message));
       let early = 0;

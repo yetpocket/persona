@@ -346,7 +346,7 @@ describe("ExtensionNavPage assistant-switch isolation", () => {
       expect(host.textContent).toContain(expectedButton);
     }
 
-    // Clicking Back to main chat navigates to current assistant's main chat (/).
+    // Clicking Back to main chat navigates to current assistant's main chat (/persona).
     await initI18n("en");
     await act(async () => {
       root.render(<ExtensionNavPage extension="example-app" ui="detail" onToggleSidebar={() => {}} />);
@@ -355,7 +355,7 @@ describe("ExtensionNavPage assistant-switch isolation", () => {
     const backBtn = [...host.querySelectorAll("button")].find((b) => b.textContent?.includes("Back to main chat"))!;
     expect(backBtn).toBeDefined();
     await act(async () => backBtn.click());
-    expect(location.pathname).toBe("/");
+    expect(location.pathname).toBe("/persona");
   });
 
   it("handles unpinned built-in -pages dashboard deep links per target assistant draw response", async () => {

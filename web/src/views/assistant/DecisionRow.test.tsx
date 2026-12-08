@@ -220,7 +220,7 @@ describe("a decision in the Needs you tray", () => {
     const open = menuRow(t("assistant-decisionrow.ask_in_main_chat"));
     await act(async () => open.click());
     expect(document.querySelector('[role="dialog"]')).toBeNull();
-    expect(opened()).toBe("/");
+    expect(opened()).toBe("/persona");
     expect(getQuotes("persona-new").list[0]?.task?.id).toBe(todo.id);
     expect(posts).toHaveLength(0);
   });

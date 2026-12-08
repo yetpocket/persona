@@ -177,8 +177,8 @@ try {
           note();
           new MutationObserver(note).observe(a, { attributes: true, subtree: true, attributeFilter: ["aria-current", "class"] });
         });
-        await sidebar.locator('a[href="/overview"]').first().click();
-        await page.waitForURL((url) => url.pathname === "/overview");
+        await sidebar.locator('a[href="/"]').first().click();
+        await page.waitForURL((url) => url.pathname === "/");
         await showSidebar();
         await page.waitForFunction((id) => {
           const a = document.querySelector(`aside a[href*="/persona/${id}"]`);

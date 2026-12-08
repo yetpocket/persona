@@ -44,6 +44,7 @@ let host: HTMLDivElement;
 let root: Root;
 const render = (props: { sid?: string; fresh?: boolean } = {}) => act(() => root.render(<PersonaAssistant {...props} onToggleSidebar={() => {}} />));
 beforeEach(() => {
+  history.replaceState(null, "", "/persona");
   localStorage.clear();
   resetManagerChoice();
   reset();

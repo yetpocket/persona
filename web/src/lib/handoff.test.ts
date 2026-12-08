@@ -229,7 +229,7 @@ describe("the main conversation's page, set to Full page (#13164)", () => {
 
   it("opens again over the conversation when Main Chat is picked from another place, and Back returns to it", async () => {
     setAgentOpenMode("page");
-    history.replaceState(null, "", "/");
+    history.replaceState(null, "", "/persona");
     chat({ top: 300, height: 1500, client: 600 });
     openAgent("m1", "s1");
     expect(at()).toBe("/s/m1/s1");
@@ -239,9 +239,9 @@ describe("the main conversation's page, set to Full page (#13164)", () => {
     // the conversation's entry, then the Agent's naming it
     expect(history.length).toBe(before + 2);
     expect(at()).toBe("/s/m1/s1");
-    expect(handoffFrom()).toEqual({ path: "/" });
+    expect(handoffFrom()).toEqual({ path: "/persona" });
     await back();
-    expect(at()).toBe("/");
+    expect(at()).toBe("/persona");
     expect(chatPlaceIn()).toEqual({ end: false, line: "b", offset: -40 });
     // Back to the conversation drops it: Main Chat from another place is the bare conversation again
     navigate({ name: "inbox" });
@@ -250,7 +250,7 @@ describe("the main conversation's page, set to Full page (#13164)", () => {
 
   it("reopens the kept page again without copying a saved reading position to another history entry", async () => {
     setAgentOpenMode("page");
-    history.replaceState(null, "", "/");
+    history.replaceState(null, "", "/persona");
     chat({ top: 300, height: 1500, client: 600 });
     openAgent("m1", "s1");
     navigate({ name: "inbox" });
@@ -259,13 +259,13 @@ describe("the main conversation's page, set to Full page (#13164)", () => {
     expect(pickMainChat(false)).toBe(true);
     expect(at()).toBe("/s/m1/s1");
     await back();
-    expect(at()).toBe("/");
+    expect(at()).toBe("/persona");
     expect(chatPlaceIn()).toBeUndefined();
   });
 
   it("is dropped when Main Chat is picked while the conversation or its page is in front", () => {
     setAgentOpenMode("page");
-    history.replaceState(null, "", "/");
+    history.replaceState(null, "", "/persona");
     openTask("t1");
     expect(at()).toBe("/todos?id=t1");
     // its page in front: the row goes to the bare conversation (a pop to its root)
@@ -276,11 +276,11 @@ describe("the main conversation's page, set to Full page (#13164)", () => {
 
   it("offers the saved line when Main Chat is picked from its open page", () => {
     setAgentOpenMode("page");
-    history.replaceState(null, "", "/");
+    history.replaceState(null, "", "/persona");
     chat({ top: 300, height: 1500, client: 600 });
     openAgent("m1", "s1");
     expect(pickMainChat(true)).toBe(true);
-    expect(at()).toBe("/");
+    expect(at()).toBe("/persona");
     expect(chatPlaceIn()).toEqual({ end: false, line: "b", offset: -40 });
     dropChatPlace();
     navigate({ name: "inbox" });
@@ -289,13 +289,13 @@ describe("the main conversation's page, set to Full page (#13164)", () => {
 
   it("is the page opened last, a link's from the conversation's cards too, which names the conversation", () => {
     setAgentOpenMode("page");
-    history.replaceState(null, "", "/");
+    history.replaceState(null, "", "/persona");
     openAgent("m1", "s1");
     navigate({ name: "persona" });
     openTask("t1");
     navigate({ name: "persona" });
     openLinkPage({ name: "session", mid: "m1", sid: "s2" });
-    expect(handoffFrom()).toEqual({ path: "/" });
+    expect(handoffFrom()).toEqual({ path: "/persona" });
     navigate({ name: "inbox" });
     expect(pickMainChat(false)).toBe(true);
     expect(at()).toBe("/s/m1/s2");
@@ -324,23 +324,23 @@ describe("the main conversation's page, set to Full page (#13164)", () => {
   });
 
   it("is not kept in the side panel mode, nor for a page naming nowhere, nor opened once set back to the panel", () => {
-    history.replaceState(null, "", "/");
+    history.replaceState(null, "", "/persona");
     // the side panel mode on a narrow window: a card's link opens a page, which names the conversation
     let narrow = true;
     vi.stubGlobal("matchMedia", (q: string) => ({ get matches() { return q === NARROW && narrow; }, addEventListener() {}, removeEventListener() {} }));
     openLink(`${location.origin}/s/m1/s1`);
     narrow = false;
     expect(at()).toBe("/s/m1/s1");
-    expect(handoffFrom()).toEqual({ path: "/" });
+    expect(handoffFrom()).toEqual({ path: "/persona" });
     navigate({ name: "inbox" });
     setAgentOpenMode("page");
     expect(pickMainChat(false)).toBe(false);
     // a page opened naming nowhere (a Brief row's other conversation) is not the conversation's page
-    history.replaceState(null, "", "/");
+    history.replaceState(null, "", "/persona");
     leaveChat({ name: "persona", sid: "c2" }, false);
     navigate({ name: "inbox" });
     expect(pickMainChat(false)).toBe(false);
-    history.replaceState(null, "", "/");
+    history.replaceState(null, "", "/persona");
     openAgent("m1", "s1");
     navigate({ name: "inbox" });
     setAgentOpenMode("panel");

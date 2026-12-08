@@ -130,7 +130,7 @@ try {
     check(new URL(p.url()).pathname === "/foo-bar-unknown", `42 ${theme}: and keeps the address`, p.url());
     await shoot(p, `42-unknown-${theme}`);
     await p.click(`main button:has-text("${zh.notFound.page_back}")`);
-    check(await p.waitForURL((u) => u.pathname === "/overview", { timeout: 10_000 }).then(() => true, () => false), `42 ${theme}: with the way to Overview`, p.url());
+    check(await p.waitForURL((u) => u.pathname === "/", { timeout: 10_000 }).then(() => true, () => false), `42 ${theme}: with the way to Overview`, p.url());
     await p.goto(`${web}/kb/people/does-not-exist`);
     const kbGone = await p.waitForFunction((title) => document.querySelector("main [role=status]")?.textContent?.includes(title), zh.notFound.kb_title, { timeout: 15_000 }).then(() => true, () => false);
     check(kbGone, `42 ${theme}: a knowledge entry the hub doesn't have says it isn't there`);

@@ -32,7 +32,7 @@ const context = () => ({
 });
 
 beforeEach(() => {
-  history.replaceState(null, "", "/");
+  history.replaceState(null, "", "/persona");
   localStorage.setItem("persona.language", currentLanguage());
   setToken("saved-token");
   fetcher.mockReset().mockImplementation(async () => Response.json(body, { headers: { ETag: etag } }));
@@ -51,7 +51,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-it.each(["/settings", "/persona/chat-id", "/#authorize-browser?code=example", "/?token=new", "/#token=new", "/?token="])(
+it.each(["/", "/overview", "/settings", "/persona/chat-id", "/#authorize-browser?code=example", "/persona?token=new", "/persona#token=new", "/persona?token="])(
   "skips the early request at %s", (address) => {
     history.replaceState(null, "", address);
     startEarlyReads();

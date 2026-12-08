@@ -228,13 +228,14 @@ describe("Settings › General › Start page", { timeout: 30_000 }, () => {
   const select = () => host.querySelector<HTMLSelectElement>("select")!;
   const options = () => [...select().options].map((o) => ({ value: o.value, text: o.textContent, disabled: o.disabled }));
 
-  it("offers the main chat first and selected by default, then the sidebar's pages, extensions' too", async () => {
+  it("offers Overview first and selected by default, then Main chat and the sidebar's pages, extensions' too", async () => {
     const { hello } = await open(undefined, "settings");
     await hello();
     expect(select().value).toBe("");
     const list = options();
-    expect(list[0]).toEqual({ value: "", text: "主对话", disabled: false });
-    expect(list.map((o) => o.value)).toContain("home");
+    expect(list[0]).toEqual({ value: "", text: "总览", disabled: false });
+    expect(list[1]).toEqual({ value: "persona", text: "主对话", disabled: false });
+    expect(list.map((o) => o.value)).not.toContain("home");
     expect(list.map((o) => o.value)).not.toContain("settings");
     expect(list.find((o) => o.value === TODAY)?.text).toBe("Today · Example Today");
     expect(host.textContent).toContain("将在你的所有设备间同步。");
@@ -254,8 +255,8 @@ describe("Settings › General › Start page", { timeout: 30_000 }, () => {
   });
 
   it("puts the previous choice back and reports a refused save", async () => {
-    navigation = { start: "home" };
-    const { hello, act, page } = await open("home", "settings");
+    navigation = { start: "persona" };
+    const { hello, act, page } = await open("persona", "settings");
     await hello();
     vi.mocked(fetch).mockImplementation(async () => Response.json({ error: "database down" }, { status: 503 }));
     act(() => {
@@ -264,8 +265,15 @@ describe("Settings › General › Start page", { timeout: 30_000 }, () => {
     });
     const error = new ApiError(503, "database down", { error: "database down" });
     await vi.waitFor(() => expect(vi.mocked(toast)).toHaveBeenCalledWith(t("settings.start_page_failed", { error: errorText(error) }), "error"));
-    expect(page.startPage()).toBe("home");
-    expect(select().value).toBe("home");
+    expect(page.startPage()).toBe("persona");
+    expect(select().value).toBe("persona");
+  });
+
+  it("treats a stored home start page as the default Overview option", async () => {
+    navigation = { start: "home" };
+    const { hello } = await open("home", "settings");
+    await hello();
+    expect(select().value).toBe("");
   });
 
   it("says why a chosen page does not open, and keeps it chosen", async () => {
@@ -274,7 +282,7 @@ describe("Settings › General › Start page", { timeout: 30_000 }, () => {
     await hello();
     expect(select().value).toBe("p:gone/page");
     expect(options().at(-1)).toEqual({ value: "p:gone/page", text: "当前不可用的页面", disabled: true });
-    expect(host.textContent).toContain("你选择的页面当前不可用，在其恢复前，Persona 将默认打开主对话。");
+    expect(host.textContent).toContain("你选择的页面当前不可用，在其恢复前，Persona 将默认打开总览。");
   });
 
   it("says the choice stays in this browser on a hub without the route", async () => {

@@ -243,7 +243,8 @@ export function detectModifiedCategories(assistant?: Record<string, unknown> | n
     if (read(TEXT_SIZE_KEY) && read(TEXT_SIZE_KEY) !== "standard") modified.add("appearance");
     if (read("persona.settings.scroll-mode") === "1") modified.add("appearance");
     if (read("persona.language") && read("persona.language") !== "system") modified.add("general");
-    if (read("persona.startPage")) modified.add("general");
+    const savedStartPage = read("persona.startPage");
+    if (savedStartPage && savedStartPage !== "home") modified.add("general");
     if (read("persona.shortcuts")) modified.add("shortcuts");
     const rawModulesOff = read(MODULE_SWITCH_KEY);
     if (rawModulesOff) {

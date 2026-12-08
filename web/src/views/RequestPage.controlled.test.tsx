@@ -373,6 +373,6 @@ describe("RequestPage controlled mode", () => {
     await act(async () => {
       host.querySelector<HTMLButtonElement>(`button[aria-label="${t("request-page.back")}"]`)!.click();
     });
-    expect(location.pathname).toBe("/overview");
+    expect(location.pathname).toBe("/");
   });
 });

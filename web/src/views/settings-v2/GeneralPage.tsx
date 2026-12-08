@@ -358,17 +358,18 @@ function StartAndChatCard() {
   const boardKnown = useWorkspaceBoardSetting().enabled !== null;
 
   const byKey = new Map(all.map((p) => [p.k, p]));
+  const selectedStartKey = startKey === "home" ? "" : startKey;
   const pages = ordered(
     all.map((p) => p.k),
     order,
   )
-    .filter((k) => k !== "settings")
+    .filter((k) => k !== "settings" && k !== "home")
     .map((k) => byKey.get(k)!);
-  const listed = !startKey || byKey.has(startKey);
+  const listed = !selectedStartKey || selectedStartKey === "persona" || byKey.has(selectedStartKey);
   const gone =
     !listed &&
     online &&
-    startPageGone(startKey, false, {
+    startPageGone(selectedStartKey, false, {
       extensions: extensionsKnown || !slots,
       board: boardKnown,
       starred: starredKnown,
@@ -402,19 +403,20 @@ function StartAndChatCard() {
         stackOnNarrow
       >
         <select
-          value={startKey}
+          value={selectedStartKey}
           onChange={(e) => void chooseStartPage(e.target.value)}
           aria-label={t("settings.start_page_open_on")}
           className={cx(settingsFieldClass, "min-w-36 max-sm:w-full")}
         >
-          <option value="">{t("settings.start_page_main")}</option>
+          <option value="">{byKey.get("home")?.label ?? t("sidebar.nav_home")}</option>
+          <option value="persona">{t("settings.start_page_main")}</option>
           {pages.map((p) => (
             <option key={p.k} value={p.k}>
               {pageName(p)}
             </option>
           ))}
           {!listed && (
-            <option value={startKey} disabled>
+            <option value={selectedStartKey} disabled>
               {gone ? t("settings.start_page_unavailable") : t("settings.start_page_checking")}
             </option>
           )}
