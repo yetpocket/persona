@@ -180,6 +180,8 @@ describe("Home Arrange Overview page section switches", () => {
     const agentWrap = host.querySelector<HTMLElement>("[data-overview-agent-sections]");
     expect(agentWrap).not.toBeNull();
     expect(agentWrap!.className).not.toContain("mt-10");
+    expect(agentWrap!.className).toContain("flex-1");
+    expect(agentWrap!.parentElement!.className).toContain("min-h-full");
 
     // Re-open Arrange Overview and hit Reset -> all blocks return
     clickLabel(t("home.arrange"));
@@ -189,7 +191,9 @@ describe("Home Arrange Overview page section switches", () => {
     expect(saved.at(-1)).toEqual([]);
     expect(host.querySelector("h1")).not.toBeNull();
     expect(host.querySelector("[data-overview-digest]")).not.toBeNull();
-    expect(host.querySelector("[data-test-attention]")).not.toBeNull();
+    const attention = host.querySelector("[data-test-attention]");
+    expect(attention).not.toBeNull();
+    expect(attention!.compareDocumentPosition(agentWrap!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("does not mount digest or attention card on initial render when pre-hidden in preferences", async () => {

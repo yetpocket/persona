@@ -175,3 +175,28 @@ it("puts the open tasks' cards above Working's agents, and no section of their o
   expect(working).toBeGreaterThan(-1);
   expect(html.indexOf('data-task="a"')).toBeGreaterThan(working);
 });
+
+it("places All clear above Working and Recently viewed at the very bottom with mt-auto", () => {
+  const seen = new Date(Date.now() - 5 * 60_000).toISOString();
+  const quietHtml = render([agent(1, 0, "idle", { seen_at: seen })]);
+  const quietPos = quietHtml.indexOf("data-overview-quiet");
+  const workingPos = heading(quietHtml, "进行中");
+  const recentPos = heading(quietHtml, t("home.recently_viewed"));
+  expect(quietPos).toBeGreaterThan(-1);
+  expect(workingPos).toBeGreaterThan(quietPos);
+  expect(recentPos).toBeGreaterThan(workingPos);
+  expect(quietHtml).toMatch(/<section class="mt-auto" data-overview-section="recently_viewed">/);
+
+  // When Unread and Working are both present, Recently viewed still comes last.
+  const activeHtml = render([
+    agent(1, 0, "working"),
+    agent(2, 0, "unread"),
+    agent(3, 0, "idle", { seen_at: seen }),
+  ]);
+  const activeWorking = heading(activeHtml, "进行中");
+  const activeUnread = heading(activeHtml, "完成未看");
+  const activeRecent = heading(activeHtml, t("home.recently_viewed"));
+  expect(activeWorking).toBeGreaterThan(-1);
+  expect(activeUnread).toBeGreaterThan(activeWorking);
+  expect(activeRecent).toBeGreaterThan(activeUnread);
+});
