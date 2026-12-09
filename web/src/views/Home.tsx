@@ -167,7 +167,7 @@ export function Home({ onToggleSidebar, onNewAgent }: { onToggleSidebar: () => v
         )}
       </header>
       <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto flex max-w-6xl flex-col px-5 pt-2 pb-16 sm:px-10">
+        <div className="mx-auto flex min-h-full w-full max-w-6xl flex-col px-5 pt-2 pb-8 sm:px-10">
           {showHeadline && (
             <Headline greeting={greeting(now)} date={now} done={done} meetings={meetings} follow={follow.rows.length} failed={failed} needs={needs} />
           )}
@@ -209,16 +209,16 @@ export function Home({ onToggleSidebar, onNewAgent }: { onToggleSidebar: () => v
               className={showMorningGrid ? "mt-10" : ""}
             />
           )}
-          {/* this fork's agent sections, under the morning glance and its cards: what needs the owner, what is running,
-              what finished unseen, recently viewed, as the fork's Overview always had them (views/overview/AgentSections.tsx) */}
-          <div data-overview-agent-sections className={cx((showMorningGrid || showDigest) && "mt-10", "flex flex-col gap-10")}>
-            <AgentSections onNewAgent={onNewAgent} />
-          </div>
           {showAttention && (
             <Suspense fallback={null}>
               <AttentionCard />
             </Suspense>
           )}
+          {/* this fork's agent sections, under the morning glance and its cards: what needs the owner, All clear above
+              Working, what is running, what finished unseen, and Recently viewed anchored at the bottom (views/overview/AgentSections.tsx) */}
+          <div data-overview-agent-sections className={cx((showMorningGrid || showDigest || showAttention) && "mt-10", "flex flex-1 flex-col gap-10")}>
+            <AgentSections onNewAgent={onNewAgent} />
+          </div>
         </div>
       </div>
     </div>

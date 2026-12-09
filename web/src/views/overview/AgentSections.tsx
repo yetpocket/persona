@@ -1,8 +1,8 @@
 // Overview's agent sections (this fork's): under the morning glance (views/Home.tsx, upstream's own Overview), what
-// needs the owner now — Needs you, Stuck, Awaiting your reply, Unread, Recently viewed, Working — drawn with the task
-// rows the main chat and the sidebar use, so the fork's Overview still answers "what is waiting on me?" in one glance.
-// The morning glance keeps its own arranged sections above (lib/overview-cards.ts, SECTIONS); these follow it, always in
-// this fixed order, not part of that arrangement.
+// needs the owner now — Needs you, Stuck, Awaiting your reply, All clear, Working, Unread, Recently viewed (anchored
+// at the very bottom) — drawn with the task rows the main chat and the sidebar use, so the fork's Overview still
+// answers "what is waiting on me?" in one glance. The morning glance keeps its own arranged sections above
+// (lib/overview-cards.ts, SECTIONS); these follow it, always in this fixed order, not part of that arrangement.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { homeKey } from "../../lib/folded-rows";
 import { activityOf, ago, backgroundWaiting, interactionCanAnswer, sessionCan, sessionPreview, shortDuration, sourceSubtitle, sessionTitle, tabLabel } from "../../lib/format";
@@ -75,9 +75,9 @@ const GRID = {
   cards: "grid grid-cols-1 items-start gap-1.5 @min-[84rem]:grid-cols-2 @min-[120rem]:grid-cols-3",
 };
 
-function Group({ title, count, children, right, hint, empty, grid }: { title: string; count: number; children: React.ReactNode; right?: React.ReactNode; hint?: string; /** said in the rows' place when there are none (the sections that always show) */ empty?: string; grid?: true | "cards" | "tasks" }) {
+function Group({ title, count, children, right, hint, empty, grid, className, dataSection }: { title: string; count: number; children: React.ReactNode; right?: React.ReactNode; hint?: string; /** said in the rows' place when there are none (the sections that always show) */ empty?: string; grid?: true | "cards" | "tasks"; className?: string; dataSection?: string }) {
   return (
-    <section>
+    <section className={className} data-overview-section={dataSection}>
       <div className={cx("flex items-baseline gap-2", hint && count > 0 ? "mb-1" : "mb-2.5")}>
         <h2 className="text-[13px] font-medium text-ink">{title}</h2>
         <span className="text-[12px] text-ink-3 tabular-nums">{count}</span>
@@ -566,8 +566,8 @@ export function offlineLine(m: Machine): string {
 }
 
 /** The fork's agent sections under the morning glance: Needs you (with the outbox and computers that need setup), Stuck,
- *  Awaiting your reply, Unread, Recently viewed and Working (with the open tasks' cards), each in this order, as the
- *  fork's Overview had them. `onNewAgent` is the page's New agent action (the quiet card's, when there is nothing to do). */
+ *  Awaiting your reply, All clear (above Working), Working (with the open tasks' cards), Unread, and Recently viewed
+ *  at the very bottom. `onNewAgent` is the page's New agent action (the quiet card's, when there is nothing to do). */
 export function AgentSections({ onNewAgent }: { onNewAgent?: () => void }) {
   // stamp the opened overview before its first rows are read: a row arriving later is judged against the open-grace
   useTapGuardView(overviewTapSurface, currentViewId());
@@ -628,10 +628,10 @@ export function AgentSections({ onNewAgent }: { onNewAgent?: () => void }) {
     setTimeout(() => setHeld((h) => h.filter((x) => x.ix.id !== ix.id)), ANSWERED_HOLD_MS + 400);
   };
 
-  // with nothing to do, after Unread's place whether it is drawn or not: all is quiet, or how to add a computer
+  // with nothing to do, shown above Working: all is quiet, or how to add a computer
   const noMachines = loaded && machines.length === 0;
   const quietCard = loaded && quiet && needsCount === 0 && held.length === 0 && (noMachines || list === "loaded") && (
-    <div className="flex flex-col items-start gap-3 rounded-card bg-surface p-4 shadow-card">
+    <div data-overview-quiet className="flex flex-col items-start gap-3 rounded-card bg-surface p-4 shadow-card">
       <span className={cx("flex size-8 items-center justify-center rounded-full", noMachines ? "bg-field text-ink-2" : "bg-green-tint text-green")}>
         <Icon name={noMachines ? "machine" : "check"} size={15} stroke={noMachines ? undefined : 2.6} />
       </span>
@@ -705,6 +705,8 @@ export function AgentSections({ onNewAgent }: { onNewAgent?: () => void }) {
           ))}
         </Group>
       )}
+      {/* with nothing to do: all is quiet, or how to add a computer, placed above Working */}
+      {quietCard}
       {/* Working, with the open tasks' cards above its agents (#6450): a task's card says where the task stands, the rows
           under it the agents doing the work, so both sides of "what is running" are one section. It keeps its place when
           empty (the `empty` line), so "nothing is running" is said where it would be. Those only waiting on background
@@ -747,7 +749,7 @@ export function AgentSections({ onNewAgent }: { onNewAgent?: () => void }) {
         </Group>
       )}
       {loaded && recent.length > 0 && (
-        <Group title={t("home.recently_viewed")} count={recent.length} grid>
+        <Group title={t("home.recently_viewed")} count={recent.length} grid className="mt-auto" dataSection="recently_viewed">
           {recent.map((s, i) => (
             <SessionTask
               key={s.machine_id + "/" + s.session_id}
@@ -766,8 +768,6 @@ export function AgentSections({ onNewAgent }: { onNewAgent?: () => void }) {
           ))}
         </Group>
       )}
-      {/* with nothing to do: all is quiet, or how to add a computer */}
-      {quietCard}
       <MarkSeenDialog list={confirmSeen} onClose={() => setConfirmSeen(null)} />
       {deleting && <DeleteSessionDialog open session={deleting} machineName={name(deleting.machine_id)} onClose={() => setDeleting(null)} />}
     </>
