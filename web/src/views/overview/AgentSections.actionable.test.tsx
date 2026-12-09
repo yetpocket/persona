@@ -5,6 +5,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { OutboxEntry } from "../../lib/outbox";
+import { setAllFolded } from "../../lib/sidebar-api";
 import type { Interaction, Machine, Session } from "../../lib/types";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -65,6 +66,7 @@ const box: Machine = { id: "box", name: "Studio", online: false, error_code: "no
 let host: HTMLDivElement;
 let root: Root;
 beforeEach(() => {
+  localStorage.clear();
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
@@ -78,6 +80,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   host.remove();
+  localStorage.clear();
 });
 
 const mount = () => act(() => root.render(<Home onNewAgent={() => {}} />));
@@ -159,5 +162,41 @@ describe("actionable Needs you rows", () => {
     // Needs you hides once every request and actionable row is cleared
     const needs = [...host.querySelectorAll("h2")].find((h) => h.textContent === "需要你");
     expect(needs).toBeUndefined();
+  });
+});
+
+describe("Recently viewed collapse", () => {
+  it("toggles collapsed state, persists it in localStorage, and ignores sidebar collapse-all", async () => {
+    const seen = new Date(Date.now() - 5 * 60_000).toISOString();
+    fake.sessions = [session({ session_id: "r1", title: "Recent work", state: "idle", seen_at: seen })];
+    mount();
+
+    const section = () => host.querySelector<HTMLElement>('[data-overview-section="recently_viewed"]')!;
+    const toggle = () => section().querySelector<HTMLButtonElement>("h2 button")!;
+    expect(toggle().getAttribute("aria-expanded")).toBe("true");
+    expect(section().textContent).toContain("Recent work");
+
+    // Sidebar collapse-all must not collapse Overview's Recently viewed section.
+    act(() => setAllFolded(true));
+    expect(toggle().getAttribute("aria-expanded")).toBe("true");
+    expect(localStorage.getItem("fold:overview:recently_viewed")).toBeNull();
+
+    // Clicking the heading collapses it and stores the preference.
+    vi.useFakeTimers();
+    try {
+      await click(toggle());
+      expect(toggle().getAttribute("aria-expanded")).toBe("false");
+      expect(localStorage.getItem("fold:overview:recently_viewed")).toBe("1");
+      act(() => { vi.advanceTimersByTime(500); });
+      expect(section().textContent).not.toContain("Recent work");
+
+      // Clicking again expands it cleanly.
+      await click(toggle());
+      expect(toggle().getAttribute("aria-expanded")).toBe("true");
+      expect(localStorage.getItem("fold:overview:recently_viewed")).toBe("0");
+      expect(section().textContent).toContain("Recent work");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
