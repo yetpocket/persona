@@ -65,7 +65,12 @@ const render = (sessions: Session[], interactions: Interaction[] = [], { machine
   return renderToStaticMarkup(<Home onNewAgent={() => {}} />);
 };
 // where a group's heading is in the page (-1: not there)
-const heading = (html: string, title: string) => html.indexOf(`>${title}</h2>`);
+const heading = (html: string, title: string) => {
+  const plain = html.indexOf(`>${title}</h2>`);
+  if (plain >= 0) return plain;
+  const m = new RegExp(`<h2\\b[^>]*><button\\b[^>]*><span>${title}</span>`).exec(html);
+  return m ? m.index : -1;
+};
 const buttonLabels = (html: string) => (html.match(/<button\b[^>]*>[\s\S]*?<\/button>/g) ?? []).map((button) => button.replace(/<[^>]*>/g, ""));
 
 describe("a card the task's supervisor holds (lib/supervisor-held.ts)", () => {
@@ -199,4 +204,21 @@ it("places All clear above Working and Recently viewed at the very bottom with m
   expect(activeWorking).toBeGreaterThan(-1);
   expect(activeUnread).toBeGreaterThan(activeWorking);
   expect(activeRecent).toBeGreaterThan(activeUnread);
+});
+
+it("honors the stored collapsed state for Recently viewed", () => {
+  const seen = new Date(Date.now() - 5 * 60_000).toISOString();
+  const a = agent(1, 0, "idle", { title: "Recently checked agent", seen_at: seen });
+  localStorage.setItem("fold:overview:recently_viewed", "1");
+  try {
+    const foldedHtml = render([a]);
+    expect(heading(foldedHtml, t("home.recently_viewed"))).toBeGreaterThan(-1);
+    expect(foldedHtml).toContain('aria-expanded="false"');
+    expect(foldedHtml).not.toContain("Recently checked agent");
+  } finally {
+    localStorage.removeItem("fold:overview:recently_viewed");
+  }
+  const openHtml = render([a]);
+  expect(openHtml).toContain('aria-expanded="true"');
+  expect(openHtml).toContain("Recently checked agent");
 });

@@ -19,6 +19,7 @@ import { cardToolName } from "../../lib/turns";
 import { plainMarkdown } from "../../lib/plain-markdown";
 import { homeOverview, paneRoute, recentlyViewed, type TabGroup } from "../../lib/herdr-tree";
 import { hideRecentlyViewed, recentlyViewedHidden, recentlyViewedNotes } from "../../lib/recently-viewed-hide";
+import { useFolded } from "../../lib/use-folded";
 import { heldAsWorking, userCards } from "../../lib/supervisor-held";
 import { agentLabel } from "../../lib/mentions";
 import { hubLabel, machineWithHub } from "../../lib/mesh";
@@ -75,7 +76,47 @@ const GRID = {
   cards: "grid grid-cols-1 items-start gap-1.5 @min-[84rem]:grid-cols-2 @min-[120rem]:grid-cols-3",
 };
 
-function Group({ title, count, children, right, hint, empty, grid, className, dataSection }: { title: string; count: number; children: React.ReactNode; right?: React.ReactNode; hint?: string; /** said in the rows' place when there are none (the sections that always show) */ empty?: string; grid?: true | "cards" | "tasks"; className?: string; dataSection?: string }) {
+function Group({ title, count, children, right, hint, empty, grid, className, dataSection, folded = false, onToggle }: { title: string; count: number; children: React.ReactNode; right?: React.ReactNode; hint?: string; /** said in the rows' place when there are none (the sections that always show) */ empty?: string; grid?: true | "cards" | "tasks"; className?: string; dataSection?: string; folded?: boolean; onToggle?: () => void }) {
+  const body = empty !== undefined && count === 0 ? (
+    // the dashed line Todos' empty groups use: a place, not a row that can be opened
+    <p className="rounded-control border border-dashed border-line px-3 py-3 text-center text-[12.5px] text-ink-3">{empty}</p>
+  ) : (
+    <div className={grid ? GRID[grid === true ? "rows" : grid] : "flex flex-col gap-1.5"}>{children}</div>
+  );
+  if (onToggle) {
+    return (
+      <section className={className} data-overview-section={dataSection}>
+        <div className="flex items-center gap-2">
+          <h2 className="text-[13px] font-medium text-ink">
+            <button
+              type="button"
+              aria-expanded={!folded}
+              onClick={onToggle}
+              className="touch-hit group -ml-1.5 inline-flex items-center gap-1.5 rounded-control px-1.5 py-0.5 text-left transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:outline-accent"
+            >
+              <span>{title}</span>
+              <span className="text-[12px] font-normal text-ink-3 tabular-nums">{count}</span>
+              <Icon
+                name="chevron"
+                size={11}
+                stroke={2.4}
+                className="shrink-0 text-ink-3 transition-transform duration-150 group-hover:text-ink-2"
+                style={{ transform: folded ? "rotate(-90deg)" : "none" }}
+              />
+            </button>
+          </h2>
+          <span className="flex-1" />
+          {right}
+        </div>
+        <Collapse open={!folded} lazy unclipped>
+          <div className="pt-2.5">
+            {hint && count > 0 && <p className="mb-2.5 text-[12.5px] leading-[1.5] text-ink-2">{hint}</p>}
+            {body}
+          </div>
+        </Collapse>
+      </section>
+    );
+  }
   return (
     <section className={className} data-overview-section={dataSection}>
       <div className={cx("flex items-baseline gap-2", hint && count > 0 ? "mb-1" : "mb-2.5")}>
@@ -86,12 +127,7 @@ function Group({ title, count, children, right, hint, empty, grid, className, da
       </div>
       {/* what the section is and why its rows are here, for a name that does not say it alone */}
       {hint && count > 0 && <p className="mb-2.5 text-[12.5px] leading-[1.5] text-ink-2">{hint}</p>}
-      {empty !== undefined && count === 0 ? (
-        // the dashed line Todos' empty groups use: a place, not a row that can be opened
-        <p className="rounded-control border border-dashed border-line px-3 py-3 text-center text-[12.5px] text-ink-3">{empty}</p>
-      ) : (
-        <div className={grid ? GRID[grid === true ? "rows" : grid] : "flex flex-col gap-1.5"}>{children}</div>
-      )}
+      {body}
     </section>
   );
 }
@@ -611,6 +647,7 @@ export function AgentSections({ onNewAgent }: { onNewAgent?: () => void }) {
   const recentNow = useNow(60_000);
   // the × on a row here takes it out of this section alone (lib/recently-viewed-hide.ts): not archived, not closed
   const [recentHidden, setRecentHidden] = useState(() => recentlyViewedNotes());
+  const [recentFolded, toggleRecentFolded] = useFolded("overview:recently_viewed", false, { all: false });
   const recent = useMemo(
     () => recentlyViewed(sessions, recentNow).filter((s) => !recentlyViewedHidden(s, recentHidden)),
     [sessions, recentNow, recentHidden],
@@ -749,7 +786,7 @@ export function AgentSections({ onNewAgent }: { onNewAgent?: () => void }) {
         </Group>
       )}
       {loaded && recent.length > 0 && (
-        <Group title={t("home.recently_viewed")} count={recent.length} grid className="mt-auto" dataSection="recently_viewed">
+        <Group title={t("home.recently_viewed")} count={recent.length} grid className="mt-auto" dataSection="recently_viewed" folded={recentFolded} onToggle={toggleRecentFolded}>
           {recent.map((s, i) => (
             <SessionTask
               key={s.machine_id + "/" + s.session_id}
