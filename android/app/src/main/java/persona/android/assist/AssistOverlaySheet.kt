@@ -149,6 +149,7 @@ import persona.core.designsystem.LocalViewBlocks
 import persona.core.domain.views.AssistantCardsHost
 import persona.core.domain.views.AssistantFences
 import persona.feature.chat.StreamingReplyMarkdown
+import persona.feature.chat.systemSpeechRecognitionService
 import persona.feature.settings.PersonaViewBlocks
 
 /** Persona's own link scheme (what a card's in-app targets are written as): a target inside the app, never the browser. */
@@ -2858,7 +2859,7 @@ internal class OverlayDictationHandle(
             stoppedMessage: String,
         ): OverlayDictationHandle = OverlayDictationHandle(
             preferOnDevice = preferOnDevice,
-            hasSystemRecognizer = { SpeechRecognizer.isRecognitionAvailable(context) },
+            hasSystemRecognizer = { systemSpeechRecognitionService(context) != null },
             createOnDeviceEngine = {
                 if (Build.VERSION.SDK_INT >= 31) {
                     PlatformOverlaySpeechEngine(SpeechRecognizer.createOnDeviceSpeechRecognizer(context))
@@ -2867,7 +2868,8 @@ internal class OverlayDictationHandle(
                 }
             },
             createSystemEngine = {
-                PlatformOverlaySpeechEngine(SpeechRecognizer.createSpeechRecognizer(context))
+                systemSpeechRecognitionService(context)
+                    ?.let { PlatformOverlaySpeechEngine(SpeechRecognizer.createSpeechRecognizer(context, it)) }
             },
             intent = intent,
             onHeard = onHeard,
@@ -2899,7 +2901,7 @@ private fun rememberOverlayDictation(
         Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(context)
     }
     val available = remember(context, onDevice) {
-        onDevice || SpeechRecognizer.isRecognitionAvailable(context)
+        onDevice || systemSpeechRecognitionService(context) != null
     }
     if (!available) return null
 
