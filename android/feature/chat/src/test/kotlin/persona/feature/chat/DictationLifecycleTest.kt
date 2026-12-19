@@ -6,6 +6,7 @@ import android.content.ComponentName
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.Bundle
+import android.provider.Settings
 import android.speech.RecognitionListener
 import android.speech.RecognitionService
 import android.speech.RecognizerIntent
@@ -149,6 +150,31 @@ class DictationLifecycleTest {
         val pm = shadowOf(app.packageManager)
         pm.addServiceIfNotPresent(component)
         pm.addIntentFilterForService(component, IntentFilter(RecognitionService.SERVICE_INTERFACE))
+    }
+
+    @Test fun systemSpeechRecognitionServiceSkipsPersonasOwnPlaceholder() {
+        registerSystemRecognitionService()
+        val system = ComponentName("com.example.speech", "com.example.speech.SystemRecognitionService")
+        assertEquals(system, systemSpeechRecognitionService(app))
+
+        // Becoming the default digital assistant points Android's default recognizer at Persona's placeholder.
+        val placeholder = ComponentName(app.packageName, "persona.android.assist.PersonaRecognitionService")
+        Settings.Secure.putString(app.contentResolver, "voice_recognition_service", placeholder.flattenToString())
+        assertEquals(system, systemSpeechRecognitionService(app))
+
+        // A real configured default still wins.
+        val other = ComponentName("com.example.other", "com.example.other.OtherRecognitionService")
+        val pm = shadowOf(app.packageManager)
+        pm.addServiceIfNotPresent(other)
+        pm.addIntentFilterForService(other, IntentFilter(RecognitionService.SERVICE_INTERFACE))
+        Settings.Secure.putString(app.contentResolver, "voice_recognition_service", other.flattenToString())
+        assertEquals(other, systemSpeechRecognitionService(app))
+    }
+
+    @Test fun systemSpeechRecognitionServiceIsNullWhenOnlyPersonasPlaceholderExists() {
+        val placeholder = ComponentName(app.packageName, "persona.android.assist.PersonaRecognitionService")
+        Settings.Secure.putString(app.contentResolver, "voice_recognition_service", placeholder.flattenToString())
+        assertNull(systemSpeechRecognitionService(app))
     }
 
     private class FakeSpeechEngine(

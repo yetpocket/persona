@@ -2,12 +2,15 @@ package persona.feature.chat
 
 import android.Manifest
 import android.app.Activity
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.speech.RecognitionListener
+import android.speech.RecognitionService
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -44,7 +47,7 @@ fun rememberDictation(onHeard: (String) -> Unit, onError: (String) -> Unit, prom
             .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
     }
     val onDevice = remember(context) { Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(context) }
-    val inApp = remember(context, onDevice) { onDevice || SpeechRecognizer.isRecognitionAvailable(context) }
+    val inApp = remember(context, onDevice) { onDevice || systemSpeechRecognitionService(context) != null }
     val heard by rememberUpdatedState(onHeard)
     val failed by rememberUpdatedState(onError)
     if (!inApp) {
@@ -113,16 +116,41 @@ private fun destroyQuietly(engine: SpeechEngine?) {
     }
 }
 
+/**
+ * The phone's speech recognition service, never Persona's placeholder service for the digital assistant.
+ *
+ * Selecting Persona as the assistant makes Android point the system's default recognition service at
+ * `persona.android.assist.PersonaRecognitionService`, which answers every recording with `ERROR_CLIENT`. Binding
+ * explicitly to the installed service avoids that placeholder.
+ */
+fun systemSpeechRecognitionService(context: Context): ComponentName? {
+    val available = runCatching {
+        context.packageManager.queryIntentServices(Intent(RecognitionService.SERVICE_INTERFACE), 0)
+    }.getOrDefault(emptyList())
+        .mapNotNull { info -> info.serviceInfo?.let { ComponentName(it.packageName, it.name) } }
+        .filter { it.packageName != context.packageName }
+    if (available.isEmpty()) return null
+    val configured = runCatching {
+        Settings.Secure.getString(context.contentResolver, "voice_recognition_service")
+    }.getOrNull()?.let(ComponentName::unflattenFromString)
+    return available.firstOrNull { it == configured } ?: available.first()
+}
+
 private fun platformInput(context: Context, onDevice: Boolean, intent: Intent, listener: DictationSession.Listener): DictationSession.Input =
     platformInput(
         onDevice = onDevice && Build.VERSION.SDK_INT >= 31,
         intent = intent,
         listener = listener,
-        isDefaultAvailable = { SpeechRecognizer.isRecognitionAvailable(context) },
+        isDefaultAvailable = { systemSpeechRecognitionService(context) != null },
         openEngine = { preferOnDevice ->
             PlatformSpeechEngine(
-                if (preferOnDevice && Build.VERSION.SDK_INT >= 31) SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
-                else SpeechRecognizer.createSpeechRecognizer(context),
+                if (preferOnDevice && Build.VERSION.SDK_INT >= 31) {
+                    SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
+                } else {
+                    val service = systemSpeechRecognitionService(context)
+                        ?: throw IllegalStateException("No speech recognition service")
+                    SpeechRecognizer.createSpeechRecognizer(context, service)
+                },
             )
         },
     )
