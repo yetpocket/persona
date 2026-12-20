@@ -304,6 +304,83 @@ class DictationLifecycleTest {
     }
 
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    @Test fun anyOnDeviceStartupErrorFallsBackToSystemRecognizer() = runTest {
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+        val opened = mutableListOf<Boolean>()
+        val engines = mutableListOf<FakeSpeechEngine>()
+        val saved = mutableListOf<String>()
+        val errors = mutableListOf<Boolean>()
+        val session = DictationSession(
+            this,
+            open = { listener ->
+                platformInput(
+                    onDevice = true,
+                    intent = intent,
+                    listener = listener,
+                    isDefaultAvailable = { true },
+                    openEngine = { onDevice ->
+                        opened += onDevice
+                        FakeSpeechEngine().also { engines += it }
+                    },
+                )
+            },
+            hasPermission = { true },
+            askPermission = {},
+            keep = { saved += it },
+            error = { errors += it },
+        )
+        session.tap()
+        engines[0].recognitionListener!!.onError(SpeechRecognizer.ERROR_CLIENT)
+        assertEquals(listOf(true, false), opened)
+        assertEquals(1, engines[0].destroyed)
+        assertEquals(1, engines[1].starts)
+        assertTrue(errors.isEmpty())
+        assertTrue(session.listening)
+
+        engines[1].recognitionListener!!.onPartialResults(words("你好"))
+        session.stopListening()
+        engines[1].recognitionListener!!.onResults(words("你好世界"))
+        assertEquals(listOf("你好世界"), saved)
+        assertTrue(errors.isEmpty())
+    }
+
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    @Test fun onDeviceErrorAfterHearingWordsReportsInsteadOfRestarting() = runTest {
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+        val opened = mutableListOf<Boolean>()
+        val engines = mutableListOf<FakeSpeechEngine>()
+        val saved = mutableListOf<String>()
+        val errors = mutableListOf<Boolean>()
+        val session = DictationSession(
+            this,
+            open = { listener ->
+                platformInput(
+                    onDevice = true,
+                    intent = intent,
+                    listener = listener,
+                    isDefaultAvailable = { true },
+                    openEngine = { onDevice ->
+                        opened += onDevice
+                        FakeSpeechEngine().also { engines += it }
+                    },
+                )
+            },
+            hasPermission = { true },
+            askPermission = {},
+            keep = { saved += it },
+            error = { errors += it },
+        )
+        session.tap()
+        engines[0].recognitionListener!!.onPartialResults(words("已经听到"))
+        engines[0].recognitionListener!!.onError(SpeechRecognizer.ERROR_CLIENT)
+        assertEquals(listOf(true), opened)
+        assertEquals(1, engines[0].destroyed)
+        assertEquals(listOf("已经听到"), saved)
+        assertEquals(listOf(false), errors)
+        assertFalse(session.active)
+    }
+
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     @Test fun fallbackContinuesAcrossPhrasesWithoutRetryingOnDevice() = runTest {
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
         val opened = mutableListOf<Boolean>()
