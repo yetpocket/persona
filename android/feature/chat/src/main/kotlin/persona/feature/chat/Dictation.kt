@@ -104,10 +104,6 @@ private class PlatformSpeechEngine(private val speech: SpeechRecognizer) : Speec
     override fun destroy() = speech.destroy()
 }
 
-private fun isLanguageFallbackError(error: Int): Boolean =
-    Build.VERSION.SDK_INT >= 31 &&
-        (error == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED || error == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE)
-
 private fun destroyQuietly(engine: SpeechEngine?) {
     if (engine == null) return
     try {
@@ -174,6 +170,7 @@ private class PlatformDictationInput(
     private var fellBack = false
     private var stopping = false
     private var closed = false
+    private var heardInPhrase = false
     private var current: SpeechEngine? = null
 
     init {
@@ -194,6 +191,7 @@ private class PlatformDictationInput(
     override fun start() {
         if (closed) return
         stopping = false
+        heardInPhrase = false
         val engine = current ?: return
         try {
             engine.startListening(intent)
@@ -231,15 +229,26 @@ private class PlatformDictationInput(
     private fun attach(engine: SpeechEngine) {
         engine.setListener(object : RecognitionListener {
             override fun onPartialResults(partialResults: Bundle?) {
-                if (!closed && current === engine) listener.partial(words(partialResults))
+                if (!closed && current === engine) {
+                    val text = words(partialResults)
+                    if (text.isNotEmpty()) heardInPhrase = true
+                    listener.partial(text)
+                }
             }
             override fun onResults(results: Bundle?) {
-                if (!closed && current === engine) listener.result(words(results))
+                if (!closed && current === engine) {
+                    val text = words(results)
+                    if (text.isNotEmpty()) heardInPhrase = true
+                    listener.result(text)
+                }
             }
             override fun onError(error: Int) {
                 if (closed || current !== engine) return
-                if (isLanguageFallbackError(error) && (fallbackToDefault() || closed)) return
-                listener.failed(error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT)
+                val quiet = error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT
+                // An on-device recognizer can be missing a language pack, busy or broken in OEM builds; fall back
+                // once to the phone's installed recognizer for any non-quiet failure before it heard any words.
+                if (!quiet && !heardInPhrase && fallbackToDefault()) return
+                listener.failed(quiet)
             }
             override fun onReadyForSpeech(params: Bundle?) {}
             override fun onBeginningOfSpeech() {}
@@ -268,6 +277,7 @@ private class PlatformDictationInput(
             return false
         }
         current = next
+        heardInPhrase = false
         return try {
             next.startListening(intent)
             if (closed) {
