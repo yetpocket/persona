@@ -327,7 +327,7 @@ var defaultTabName = lazyre.New(`^(persona(-\d+)?|\d+|agent-\d+)?$`)
 const orcaDefaultTabName = "Terminal"
 
 // autonamedHosts are the hosts whose tabs autonameTabs renames (#17043: Orca's too).
-var autonamedHosts = map[string]bool{"herdr": true, "orca": true}
+var autonamedHosts = map[string]bool{"herdr": true, "herdr-core": true, "orca": true}
 
 // unchosenTabName: the session's tab has a name nobody chose, as its host names tabs.
 func unchosenTabName(c proto.Session) bool {
