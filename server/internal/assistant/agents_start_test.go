@@ -306,6 +306,24 @@ func TestAutonameTabs(t *testing.T) {
 	}
 }
 
+// herdr-core (hc) sessions use their own space kind and are renamed the same way as herdr's.
+func TestAutonameHerdrCoreTabs(t *testing.T) {
+	f := newFakeHub()
+	f.tabReply = "fix-login"
+	f.setSessions("box",
+		proto.Session{SessionID: "a", Title: "Sign service 熔断改造", SpaceKind: "herdr-core", SpaceID: "w1", TabID: "t1", SlotName: "persona-3", Status: proto.StatusIdle},
+		proto.Session{SessionID: "b", Title: "named", SpaceKind: "herdr-core", SpaceID: "w1", TabID: "t2", SlotName: "leader", Status: proto.StatusIdle})
+	s := newTestService(t, f)
+	w := serve(s, "POST", "/api/v1/tabs/autoname", `{"dry_run":true}`)
+	if w.Code != 200 || !strings.Contains(w.Body.String(), `"from":"persona-3","to":"fix-login"`) ||
+		strings.Contains(w.Body.String(), `"leader"`) {
+		t.Fatalf("dry run: %d %s", w.Code, w.Body)
+	}
+	if w := serve(s, "POST", "/api/v1/tabs/autoname", `{}`); w.Code != 200 || f.sent() != 1 {
+		t.Fatalf("renamed %d: %s", f.sent(), w.Body)
+	}
+}
+
 // Orca's tabs are renamed the same way (#17043): "Terminal", the name Orca gives a tab opened without one, is a name
 // nobody chose; a tab someone named is left as it is.
 func TestAutonameOrcaTabs(t *testing.T) {
