@@ -312,6 +312,25 @@ internal fun PersonaShell(session: ShellSession, openNavigation: MutableState<((
     val stacks = remember {
         mutableStateMapOf<AppTab, MutableList<NavKey>>(AppTab.Persona to assistantStack, AppTab.Agents to agentsStack)
     }
+    // Sidebar places live on the Persona stack. In the switcher layout the Agents tab is the home, so remember
+    // which tab opened a place and return there when the place is left, instead of landing on the Assistant tab.
+    var placeReturnTab by rememberSaveable { mutableStateOf<AppTab?>(null) }
+    fun rememberPlaceReturnTab() {
+        if (currentMerged.value) {
+            placeReturnTab = null
+            return
+        }
+        placeReturnTab = when {
+            selected == AppTab.Agents -> AppTab.Agents
+            hosts.current.firstOrNull { it != AssistantRoute }?.let(::isSidebarPlaceRoot) == true -> placeReturnTab
+            else -> null
+        }
+    }
+    fun restorePlaceReturnTab() {
+        val returnTab = placeReturnTab
+        placeReturnTab = null
+        if (!currentMerged.value && returnTab == AppTab.Agents && selected == AppTab.Persona) selected = AppTab.Agents
+    }
     // Not saveable: pageRoots is remember, so a saved flag would skip adopt after process death (item 7).
     val adoptedVisibleRoot = remember { mutableStateOf(false) }
     // Pending only while the window size is unknown. A known compact window leaves nothing pending (#9667).
@@ -368,6 +387,7 @@ internal fun PersonaShell(session: ShellSession, openNavigation: MutableState<((
     fun sidebarDestination(key: NavKey) {
         dismissSidebar()
         window.clearPending()
+        rememberPlaceReturnTab()
         val wasOnPersona = selected == AppTab.Persona
         selected = AppTab.Persona
         // Regular: SidebarPageRoots.select, then the Inbox enters or lands (inboxPicked,
@@ -388,7 +408,10 @@ internal fun PersonaShell(session: ShellSession, openNavigation: MutableState<((
      */
     fun openPlace(key: NavKey): Boolean = openSidebarPlace(
         key, window, pageRoots, hosts, ::showHost, { stacks[AppTab.Persona] = it },
-    ) { selected = AppTab.Persona }
+    ) {
+        rememberPlaceReturnTab()
+        selected = AppTab.Persona
+    }
     /**
      * The stack is only a place root. Switch to the conversation without a push or a pop
      * (`leavePlace`, AssistantView.swift:682–686; `assistantReveal`, AppModel.swift:1381 and :1393;
@@ -400,7 +423,7 @@ internal fun PersonaShell(session: ShellSession, openNavigation: MutableState<((
         pageRoots = pageRoots,
         showHost = ::showHost,
         allowCompactRoot = true,
-    )
+    ).also { if (it) restorePlaceReturnTab() }
     val sessions by session.sessions.sessions.collectAsStateWithLifecycle()
     val assistant by session.assistant.assistant.collectAsStateWithLifecycle()
     val pending by session.interactions.pending.collectAsStateWithLifecycle()
@@ -1510,10 +1533,17 @@ internal fun PersonaShell(session: ShellSession, openNavigation: MutableState<((
                                                         backStack = hostStack,
                                                         modifier = Modifier.fillMaxSize().then(if (hostShown) Modifier else Modifier.unplaced()),
                                                         onBack = {
+                                                            val leavingPlaceRoot = hostStack.size == 2 &&
+                                                                hostStack.firstOrNull() == AssistantRoute &&
+                                                                hostStack.lastOrNull()?.let(::isSidebarPlaceRoot) == true
                                                             if (hosts.backFromCompactPrefix(currentRegular.value)) {
                                                                 stacks[AppTab.Persona] = hosts.current
                                                                 pageRoots.adoptVisible(AssistantRoute)
-                                                            } else navigator.back()
+                                                                restorePlaceReturnTab()
+                                                            } else {
+                                                                navigator.back()
+                                                                if (leavingPlaceRoot) restorePlaceReturnTab()
+                                                            }
                                                         },
                                                         entryDecorators = hostDecorators,
                                                         sceneStrategies = listOf(hostList.strategy),

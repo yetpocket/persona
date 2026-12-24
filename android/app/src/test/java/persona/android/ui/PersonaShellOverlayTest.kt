@@ -744,6 +744,22 @@ class PersonaShellOverlayTest {
     }
 
     @Config(qualifiers = "en-w411dp-h951dp-mdpi")
+    @Test fun leavingASidebarPlaceFromTheAgentsHomeReturnsToAgents() {
+        shell(withTodos = true, sidebarLayout = SidebarLayout.Separate) { scenario ->
+            awaitText(agent.displayTitle)
+            sidebar()
+            clickText("To-dos")
+            close().assertDoesNotExist()
+            awaitText("Trip plan")
+            back(scenario)
+            awaitText(agent.displayTitle)
+            assertFalse("leaving a sidebar place must not land on the Assistant tab",
+                isTextDisplayed("The trip outline is ready."))
+            awaitSavedTab(AppTab.Agents)
+        }
+    }
+
+    @Config(qualifiers = "en-w411dp-h951dp-mdpi")
     @Test fun compactWindowDefaultsToSeparateWhenUnset() {
         shell(sidebarLayout = null) { scenario ->
             awaitText(agent.displayTitle)
